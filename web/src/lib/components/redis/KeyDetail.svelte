@@ -4,6 +4,7 @@
   import { deleteKey, fetchKey, renameKey, setKeyTtl } from '../../api/redis';
   import type { RedisKeyDetail } from '../../api/types';
   import { formatBytes, formatNumber, formatTtl } from '../../format';
+  import { fadeIn, fadeOut } from '../../motion';
   import { redisTypeClass, redisTypeLabel } from '../../redisTheme';
   import { registerShortcut, shortcutTitle } from '../../shortcuts';
   import { toast } from '../../stores/toast.svelte';
@@ -242,7 +243,7 @@
 
 <main class="flex h-full min-h-0 min-w-0 flex-1 flex-col" aria-label="Redis key detail">
   {#if key === null}
-    <div class="flex flex-1 items-center justify-center">
+    <div class="flex flex-1 items-center justify-center" in:fadeIn out:fadeOut>
       <EmptyState
         icon="key"
         title="Select a key"
@@ -307,6 +308,8 @@
       <div
         class="flex shrink-0 items-start gap-2 border-b border-bad/40 bg-bad/10 px-4 py-2 text-bad"
         role="alert"
+        in:fadeIn
+        out:fadeOut
       >
         <p class="mono min-w-0 flex-1 break-words text-[12px] leading-relaxed">{error}</p>
         <Button size="sm" variant="danger" onclick={refresh}>Retry</Button>
@@ -315,17 +318,23 @@
 
     <div class="min-h-0 flex-1 overflow-auto">
       {#if loading && detail === null}
-        <div class="flex h-full items-center justify-center text-muted">
+        <div
+          class="flex h-full items-center justify-center text-muted"
+          in:fadeIn
+          out:fadeOut
+        >
           <Spinner size={18} label="Loading key" />
         </div>
       {:else if detail !== null && detail.type === 'none'}
-        <EmptyState
-          icon="key"
-          title="Key not found"
-          description="It may have expired or been deleted while you were looking at it."
-        />
+        <div in:fadeIn out:fadeOut>
+          <EmptyState
+            icon="key"
+            title="Key not found"
+            description="It may have expired or been deleted while you were looking at it."
+          />
+        </div>
       {:else if detail !== null}
-        <table class="w-full table-fixed border-collapse">
+        <table class="w-full table-fixed border-collapse" in:fadeIn out:fadeOut>
           <thead>
             <tr>
               <th

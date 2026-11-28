@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import { FAST, fadeIn, fadeOut } from '../../motion';
   import Spinner from './Spinner.svelte';
   import type { ButtonSize, ButtonVariant } from './types';
 
@@ -64,7 +65,9 @@
   {onclick}
 >
   {#if loading}
-    <Spinner size={size === 'sm' ? 11 : 13} />
+    <span class="inline-flex shrink-0" in:fadeIn={FAST} out:fadeOut>
+      <Spinner size={size === 'sm' ? 11 : 13} />
+    </span>
   {/if}
   {@render children?.()}
 </button>

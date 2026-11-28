@@ -1,5 +1,6 @@
 <script lang="ts">
   import { formatNumber } from '../../format';
+  import { fadeIn } from '../../motion';
   import { shortcutTitle } from '../../shortcuts';
   import { layout } from '../../stores/layout.svelte';
   import type { Tab, TableView } from '../../stores/workspace.svelte';
@@ -48,11 +49,13 @@
 <div class="flex shrink-0 flex-wrap items-center gap-3 border-b border-border px-4 py-2.5">
   <div class="flex items-baseline gap-2">
     {#if tab.schema}
-      <span class="mono text-[12px] text-muted">{tab.schema}.</span>
+      <span class="mono text-[12px] text-muted" in:fadeIn>{tab.schema}.</span>
     {/if}
     <span class="text-[15px] font-semibold">{tab.table ?? tab.title}</span>
     {#if totalRows !== null}
-      <span class="text-[12px] text-muted">{formatNumber(totalRows)} {totalRows === 1 ? 'row' : 'rows'}</span>
+      <span class="text-[12px] text-muted" in:fadeIn
+        >{formatNumber(totalRows)} {totalRows === 1 ? 'row' : 'rows'}</span
+      >
     {/if}
   </div>
 

@@ -6,7 +6,12 @@ import aiosqlite
 from pydantic import BaseModel, Field
 
 from ..db import get_db
-from ..engines.base import MAX_QUERY_ROWS, EngineError, clamp_int
+from ..engines.base import (
+    MAX_QUERY_ROWS,
+    EngineError,
+    assign_statement_ids,
+    clamp_int,
+)
 from ..engines.registry import open_engine
 from .deps import query_timeout, raise_engine_error, require_record
 from ..lib.response import StandardResponse, fail, fail_quiet
@@ -40,6 +45,7 @@ async def run_query(
             statements = await asyncio.wait_for(
                 engine.run_sql(payload.sql, limit), timeout=timeout
             )
+            assign_statement_ids(statements, payload.sql)
     except EngineError as exc:
         raise_engine_error(exc)
     except TimeoutError:

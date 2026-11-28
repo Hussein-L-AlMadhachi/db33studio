@@ -2,6 +2,7 @@
   import type { Connection } from '../../api/types';
   import { connectionAddress, engineCode, formatRelativeTime } from '../../format';
   import { shortcutTitle } from '../../shortcuts';
+  import { fadeIn, fadeOut, reorder } from '../../motion';
   import Icon from '../ui/Icon.svelte';
   import IconButton from '../ui/IconButton.svelte';
 
@@ -36,6 +37,9 @@
     {#each connections as connection (connection.id)}
       {@const selected = connection.id === selectedId}
       <div
+        animate:reorder
+        in:fadeIn
+        out:fadeOut
         class="flex items-center rounded-card border transition-colors {selected
           ? 'border-accent bg-accent-bg'
           : 'border-border bg-bg hover:border-faint'}"

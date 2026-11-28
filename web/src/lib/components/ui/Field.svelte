@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import { FAST, fadeOut, flyIn } from '../../motion';
 
   interface Props {
     label: string;
@@ -17,7 +18,12 @@
   <label for={id} class="text-[12px] font-medium text-muted">{label}</label>
   {@render children?.()}
   {#if error}
-    <p class="text-[11.5px] leading-snug text-bad" role="alert">{error}</p>
+    <p
+      class="text-[11.5px] leading-snug text-bad"
+      role="alert"
+      in:flyIn={{ y: -2, duration: FAST }}
+      out:fadeOut
+    >{error}</p>
   {:else if hint}
     <p class="text-[11.5px] leading-snug text-faint">{hint}</p>
   {/if}

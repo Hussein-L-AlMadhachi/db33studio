@@ -1,5 +1,6 @@
 <script lang="ts">
   import Icon from '../ui/Icon.svelte';
+  import { fadeIn, fadeOut, reorder } from '../../motion';
   import { connections } from '../../stores/connections.svelte';
   import { connectionAddress, engineCode, engineLabel } from '../../format';
   import { shortcutTitle } from '../../shortcuts';
@@ -19,6 +20,9 @@
     {@const active = connection.id === connections.activeId}
     <button
       type="button"
+      animate:reorder
+      in:fadeIn
+      out:fadeOut
       aria-label="{connection.name} ({engineLabel(connection.engine)})"
       title="{connection.name} · {connectionAddress(connection)}"
       aria-current={active ? 'true' : undefined}

@@ -290,6 +290,7 @@ SQLite introspection uses `PRAGMA table_info`, `PRAGMA index_list`,
 ```ts
 {
   statements: Array<{
+    id: string;                    // stable per statement text, keys the result tabs
     columns: Array<{ name: string; data_type: string }>;
     rows: Array<Record<string, unknown>>;
     row_count: number;
@@ -305,6 +306,9 @@ Multiple `;`-separated statements are executed in order. Non-row statements
 return `columns: []`, `rows: []` and `row_count` = affected rows. Values are
 JSON-safe: dates/times become ISO strings, decimals become strings, bytes
 become `0x`-prefixed hex truncated to 4 KiB, UUID/JSON become their text form.
+`id` is derived from the statement text (identical statements are numbered in
+order), so re-running an edited script keeps the id of every statement it did
+not change.
 
 ### Redis
 
@@ -406,7 +410,8 @@ header.
    (PG/MY/SL/RD badges, dashed new-connection button), objects tree, tabs, table
    tab (Data / Structure). The tab strip keeps one tab per open query or table,
    restores it per connection from the metadata database, and reorders by drag
-   and drop or with `Alt+Left` / `Alt+Right` on a focused tab. The title-bar
+   and drop or with `Alt+Shift+Left` / `Alt+Shift+Right` on a focused tab, and
+   `Alt+Left` / `Alt+Right` steps to the previous or next one. The title-bar
    panel toggle (or Ctrl/Cmd+B) collapses the objects tree, or the Redis key list
    when that engine is active; the table toolbar has the same toggle for the row
    inspector. Both are `aria-pressed` buttons and persist in `localStorage` under
@@ -469,8 +474,8 @@ browser tab, `Alt+W` closes ours).
 | New query | `newQuery` | `Alt+N` |
 | New connection | `newConnection` | `Alt+Shift+N` |
 | Close tab | `closeTab` | `Alt+W` |
-| Previous / next tab | `previousTab`, `nextTab` | `Alt+Shift+Left`, `Alt+Shift+Right` |
-| Move the open tab | `moveTabLeft`, `moveTabRight` | `Alt+Left`, `Alt+Right` |
+| Previous / next tab | `previousTab`, `nextTab` | `Alt+Left`, `Alt+Right` |
+| Move the open tab | `moveTabLeft`, `moveTabRight` | `Alt+Shift+Left`, `Alt+Shift+Right` |
 | Data / Structure view | `showData`, `showStructure` | `Alt+1`, `Alt+2` |
 | Row inspector | `toggleInspector` | `Alt+I` |
 | Refresh the current panel, retry a failed load | `refresh` | `Alt+R` |

@@ -7,6 +7,7 @@
    * is why the wrapper cancels mousedown.
    */
   import type { Suggestion, SuggestionKind } from '../../complete/suggest';
+  import { FAST, popIn } from '../../motion';
 
   interface Props {
     /** Element id of the listbox, referenced by the textarea's aria-controls. */
@@ -78,6 +79,7 @@
   class="absolute z-20 overflow-hidden rounded-card border border-border bg-surface shadow-lg"
   style="left: {left}px; top: {top}px; width: {width}px"
   role="presentation"
+  in:popIn={{ start: 0.98, duration: FAST }}
 >
   <ul
     bind:this={list}

@@ -10,6 +10,7 @@
   import { formatBytes } from '../../format';
   import { highlight, type Dialect } from '../../highlight';
   import { countLines, lineGutterWidth, lineNumbersText } from '../../lines';
+  import { fadeIn, fadeOut, reorder } from '../../motion';
   import { shortcutTitle } from '../../shortcuts';
   import Badge from '../ui/Badge.svelte';
   import Button from '../ui/Button.svelte';
@@ -150,11 +151,16 @@
 </script>
 
 <div class="h-full overflow-auto">
-  <div class="flex flex-col gap-5 p-5">
+  <!-- Stacked blocks form a single column: the error banner takes the first row,
+       while the skeleton, the empty state and the content all share the second
+       one, so a load swaps them in place instead of pushing the view down. -->
+  <div class="grid grid-cols-1 space-y-5 p-5">
     {#if error !== null}
       <div
         class="flex items-start gap-2 rounded-card border border-bad/40 bg-bad/10 px-3 py-2 text-bad"
         role="alert"
+        in:fadeIn
+        out:fadeOut
       >
         <Icon name="alert" size={14} class="mt-0.5" />
         <p class="min-w-0 flex-1 break-words font-mono text-[12px] leading-relaxed">
@@ -169,20 +175,30 @@
       </div>
     {/if}
 
-    {#if structure === null}
-      {#if loading}
-        <div class="flex items-center justify-center py-16 text-muted">
-          <Spinner size={18} label="Loading structure" />
-        </div>
-      {:else if error === null}
+    {#if structure === null && loading}
+      <div
+        class="col-start-1 row-start-2 flex items-center justify-center py-16 text-muted"
+        in:fadeIn
+        out:fadeOut
+      >
+        <Spinner size={18} label="Loading structure" />
+      </div>
+    {:else if structure === null && error === null}
+      <div class="col-start-1 row-start-2" in:fadeIn out:fadeOut>
         <EmptyState
           icon="columns"
           title="No structure"
           description="The structure of this table is not available."
         />
-      {/if}
-    {:else}
-      <section class="overflow-hidden rounded-section border border-border bg-surface">
+      </div>
+    {/if}
+
+    {#if structure !== null}
+      <section
+        class="col-start-1 row-start-2 overflow-hidden rounded-section border border-border bg-surface"
+        in:fadeIn
+        out:fadeOut
+      >
         <div class="flex items-center gap-2.5 border-b border-border px-3.5 py-3">
           <h2 class="text-[14px] font-semibold">Columns</h2>
           <span class="text-[12px] text-muted">{columns.length}</span>
@@ -203,7 +219,7 @@
             <tbody>
               {#each columns as column, index (column.name)}
                 {@const target = keyTarget(column)}
-                <tr class="hover:bg-raised/40">
+                <tr class="hover:bg-raised/40" animate:reorder>
                   <td class="border-b border-border px-3.5 py-2 align-top font-mono text-[12px] text-muted">
                     {index + 1}
                   </td>
@@ -254,14 +270,21 @@
         </div>
       </section>
 
-      <div class="grid grid-cols-[repeat(auto-fit,minmax(380px,1fr))] gap-5">
+      <div
+        class="col-start-1 row-start-3 grid grid-cols-[repeat(auto-fit,minmax(380px,1fr))] gap-5"
+        in:fadeIn
+        out:fadeOut
+      >
         <section class="overflow-hidden rounded-section border border-border bg-surface">
           <div class="flex items-center gap-2.5 border-b border-border px-3.5 py-3">
             <h2 class="text-[14px] font-semibold">Constraints</h2>
             <span class="text-[12px] text-muted">{constraints.length}</span>
           </div>
           {#each constraints as constraint (constraint.name)}
-            <div class="flex flex-col gap-[5px] border-b border-border px-3.5 py-2.5">
+            <div
+              class="flex flex-col gap-[5px] border-b border-border px-3.5 py-2.5"
+              animate:reorder
+            >
               <div class="flex flex-wrap items-center gap-2">
                 <Badge tone={constraintTones[constraint.kind]} label={constraint.kind} />
                 <span class="font-mono text-[12.5px] font-medium">{constraint.name}</span>
@@ -281,7 +304,10 @@
             <span class="text-[12px] text-muted">{indexTotal}</span>
           </div>
           {#each indexes as index (index.name)}
-            <div class="flex flex-col gap-[5px] border-b border-border px-3.5 py-2.5">
+            <div
+              class="flex flex-col gap-[5px] border-b border-border px-3.5 py-2.5"
+              animate:reorder
+            >
               <div class="flex flex-wrap items-center gap-2">
                 <span class="font-mono text-[12.5px] font-medium">{index.name}</span>
                 <Badge tone="muted" label={index.method} />
@@ -301,7 +327,11 @@
         </section>
       </div>
 
-      <section class="overflow-hidden rounded-section border border-border bg-surface">
+      <section
+        class="col-start-1 row-start-4 overflow-hidden rounded-section border border-border bg-surface"
+        in:fadeIn
+        out:fadeOut
+      >
         <div class="flex flex-wrap items-center gap-2.5 border-b border-border px-3.5 py-3">
           <h2 class="text-[14px] font-semibold">Foreign keys</h2>
           <span class="text-[12px] text-muted">
@@ -310,7 +340,7 @@
         </div>
 
         {#if outgoing.length === 0 && incoming.length === 0}
-          <div class="px-3.5 py-3 text-[12px] text-muted">None</div>
+          <div class="px-3.5 py-3 text-[12px] text-muted" in:fadeIn out:fadeOut>None</div>
         {:else}
           <div class="flex flex-wrap items-center justify-center px-[18px] py-[18px]">
             <div class="flex flex-col gap-2.5">
@@ -320,6 +350,7 @@
               {#each incoming as foreignKey (foreignKey.name)}
                 <div
                   class="flex w-[230px] flex-col gap-[3px] rounded-card border border-border bg-bg px-3 py-[9px]"
+                  animate:reorder
                 >
                   <span class="font-mono text-[12.5px] font-medium">
                     {foreignKey.table}<span class="text-fk">.{foreignKey.columns.join(', ')}</span>
@@ -372,6 +403,7 @@
               {#each outgoing as foreignKey (foreignKey.name)}
                 <div
                   class="flex w-[250px] flex-col gap-[3px] rounded-card border border-fk bg-bg px-3 py-[9px]"
+                  animate:reorder
                 >
                   <span class="font-mono text-[12.5px] font-medium">
                     {foreignKey.references_table}<span class="text-pk">.{foreignKey.references_columns.join(', ')}</span>
@@ -391,7 +423,11 @@
         {/if}
       </section>
 
-      <section class="overflow-hidden rounded-section border border-border bg-surface">
+      <section
+        class="col-start-1 row-start-5 overflow-hidden rounded-section border border-border bg-surface"
+        in:fadeIn
+        out:fadeOut
+      >
         <div class="flex items-center justify-between gap-2 border-b border-border px-3.5 py-3">
           <h2 class="text-[14px] font-semibold">DDL</h2>
           <CopyButton

@@ -10,6 +10,7 @@
   } from '../../api/types';
   import KeyDetail from './KeyDetail.svelte';
   import KeyList from './KeyList.svelte';
+  import { sideIn, sideOut } from '../../motion';
   import { layout } from '../../stores/layout.svelte';
 
   interface Props {
@@ -172,24 +173,31 @@
 
 <div class="flex h-full min-h-0 min-w-0 flex-1">
   {#if !layout.sidebarCollapsed}
-    <KeyList
-      keys={visibleKeys}
-      {pattern}
-      {typeFilter}
-      {selectedKey}
-      {cursor}
-      {loading}
-      {loadingMore}
-      {error}
-      {totalKeys}
-      {usedMemory}
-      {version}
-      onApplyPattern={applyPattern}
-      onFilter={applyTypeFilter}
-      onSelect={(key) => (selectedKey = key)}
-      onLoadMore={() => void loadPage(false)}
-      onRetry={reload}
-    />
+    <!-- Same reveal as the SQL sidebar: the wrapper owns the animating width. -->
+    <div
+      class="flex min-h-0 w-[352px] shrink-0"
+      in:sideIn={{ side: 'left' }}
+      out:sideOut={{ side: 'left' }}
+    >
+      <KeyList
+        keys={visibleKeys}
+        {pattern}
+        {typeFilter}
+        {selectedKey}
+        {cursor}
+        {loading}
+        {loadingMore}
+        {error}
+        {totalKeys}
+        {usedMemory}
+        {version}
+        onApplyPattern={applyPattern}
+        onFilter={applyTypeFilter}
+        onSelect={(key) => (selectedKey = key)}
+        onLoadMore={() => void loadPage(false)}
+        onRetry={reload}
+      />
+    </div>
   {/if}
   <KeyDetail
     connectionId={connection.id}

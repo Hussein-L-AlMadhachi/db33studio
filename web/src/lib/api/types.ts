@@ -165,6 +165,8 @@ export interface ResultColumn {
 }
 
 export interface StatementResult {
+  /** Stable across runs for the same statement text; keys the result tabs. */
+  id: string;
   columns: ResultColumn[];
   rows: Row[];
   row_count: number;

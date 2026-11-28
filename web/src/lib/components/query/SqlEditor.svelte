@@ -200,22 +200,6 @@
     commit(next);
   }
 
-  function acceptHighlighted(): boolean {
-    const item = items[activeIndex];
-    if (item === undefined) return false;
-
-    // Enter should still open a new line when the list is only showing
-    // everything and the word is already complete.
-    const typed = analysis.prefix.toLowerCase();
-    if (typed === '' || typed === item.insert.toLowerCase()) {
-      closePopup();
-      return false;
-    }
-
-    apply(activeIndex);
-    return true;
-  }
-
   function handleKeydown(event: KeyboardEvent): void {
     const modified = event.metaKey || event.ctrlKey;
 
@@ -283,11 +267,12 @@
           return;
         }
       }
+      // Enter completes before it breaks the line, even when nothing was
+      // typed yet and the list is only ranked on position.
       if (event.key === 'Enter' && !event.shiftKey) {
-        if (acceptHighlighted()) {
-          event.preventDefault();
-          return;
-        }
+        event.preventDefault();
+        apply(activeIndex);
+        return;
       }
     }
 
@@ -318,8 +303,10 @@
     selected = 0;
 
     // Opening on every keystroke would pop the list up after `)` or `;` too.
+    // A newline is a line break, not a request for suggestions: arming the
+    // list there would make the next Enter complete instead of indenting.
     const typed = node.value[node.selectionStart - 1] ?? '';
-    suggesting = /[\w$.\s]/.test(typed);
+    suggesting = typed !== '\n' && typed !== '\r' && /[\w$.\s]/.test(typed);
     commit(node.value);
   }
 
@@ -478,7 +465,7 @@
     <span class="flex-1"></span>
     <span
       class="mono shrink-0 text-faint"
-      title="Suggestions open as you type. Tab accepts the highlighted one, Enter accepts it while you are mid-word."
+      title="Suggestions open as you type. Enter or Tab accepts the highlighted one; Shift+Enter breaks the line."
     >
       Tab &middot; complete
     </span>

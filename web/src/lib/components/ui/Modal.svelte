@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import { fadeIn, fadeOut, popIn } from '../../motion';
   import IconButton from './IconButton.svelte';
 
   interface Props {
@@ -60,6 +61,8 @@
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div
     class="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4"
+    in:fadeIn
+    out:fadeOut
     onclick={(event) => {
       if (event.target === event.currentTarget) close();
     }}
@@ -71,6 +74,8 @@
       aria-label={title}
       style="width: {width}px"
       class="max-h-full w-full overflow-auto rounded-section border border-border bg-surface shadow-2xl"
+      in:popIn={{ start: 0.97 }}
+      out:fadeOut
     >
       <header
         class="flex items-center justify-between gap-3 border-b border-border px-4 py-3"

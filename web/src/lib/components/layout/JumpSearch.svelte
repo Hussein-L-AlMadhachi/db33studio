@@ -2,6 +2,7 @@
   import Badge from '../ui/Badge.svelte';
   import Input from '../ui/Input.svelte';
   import Modal from '../ui/Modal.svelte';
+  import { fadeIn, reorder } from '../../motion';
   import { catalog, type CatalogTable } from '../../stores/catalog.svelte';
   import { workspace } from '../../stores/workspace.svelte';
 
@@ -79,11 +80,11 @@
 
   <div class="mt-2 max-h-[320px] overflow-y-auto" aria-live="polite">
     {#if results.length === 0}
-      <p class="px-2 py-8 text-center text-[12px] text-muted">No matches</p>
+      <p class="px-2 py-8 text-center text-[12px] text-muted" in:fadeIn>No matches</p>
     {:else}
       <ul bind:this={listElement} aria-label="Matching tables and views">
         {#each results as entry, index (entry.schema + '.' + entry.name)}
-          <li>
+          <li animate:reorder>
             <button
               type="button"
               onclick={() => select(entry)}

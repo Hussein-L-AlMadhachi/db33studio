@@ -193,8 +193,8 @@ so an empty database simply shows the empty state.
 5. **Queries.** `+` or the empty state opens a query tab.
    - Tabs survive a reload: text, filters, view, order and the active tab are
      kept per connection in the app's own SQLite file, not your database.
-     Closing a tab deletes it. Drag to reorder, or press `Alt+Left` /
-     `Alt+Right`.
+     Closing a tab deletes it. `Alt+Left` / `Alt+Right` switches between tabs;
+     drag, or `Alt+Shift+Left` / `Alt+Shift+Right`, reorders them.
    - `Ctrl/Cmd+Enter` runs the selection, or the whole buffer. Each
      `;`-statement gets a result tab with rows, affected counts and duration,
      plus a green or red strip reporting the outcome. Failures get a Retry.
@@ -229,8 +229,8 @@ table tab is open `Alt+R` refreshes the table, otherwise it refreshes the tree.
 | Connections screen | `Alt+C` |
 | New query / new connection | `Alt+N` / `Alt+Shift+N` |
 | Close tab | `Alt+W` |
-| Previous / next tab | `Alt+Shift+Left` / `Alt+Shift+Right` |
-| Move the open tab | `Alt+Left` / `Alt+Right` |
+| Previous / next tab | `Alt+Left` / `Alt+Right` |
+| Move the open tab | `Alt+Shift+Left` / `Alt+Shift+Right` |
 | Data / Structure view | `Alt+1` / `Alt+2` |
 | Row inspector | `Alt+I` |
 | Refresh the current panel, or retry | `Alt+R` |

@@ -2,6 +2,7 @@
   import Icon from '../ui/Icon.svelte';
   import IconButton from '../ui/IconButton.svelte';
   import ThemeToggle from './ThemeToggle.svelte';
+  import { fadeIn, fadeOut } from '../../motion';
   import { connectionAddress } from '../../format';
   import type { Connection } from '../../api/types';
   import { shortcutTitle } from '../../shortcuts';
@@ -39,6 +40,8 @@
   {#if connection}
     <button
       type="button"
+      in:fadeIn
+      out:fadeOut
       onclick={onOpenConnections}
       title={shortcutTitle('openConnections', 'Switch connection')}
       class="flex h-[30px] min-w-0 max-w-[440px] shrink items-center gap-2 rounded-control border border-border bg-raised px-2.5 text-text transition-colors hover:border-accent"

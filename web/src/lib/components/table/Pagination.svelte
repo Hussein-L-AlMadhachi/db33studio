@@ -1,5 +1,6 @@
 <script lang="ts">
   import { formatDuration, formatNumber } from '../../format';
+  import { FAST, fadeIn, fadeOut } from '../../motion';
   import { registerShortcut, shortcutTitle } from '../../shortcuts';
   import IconButton from '../ui/IconButton.svelte';
   import Spinner from '../ui/Spinner.svelte';
@@ -42,7 +43,9 @@
   <span>{formatNumber(returned)} of {formatNumber(total)} {total === 1 ? 'row' : 'rows'}</span>
   <span class="mono">{formatDuration(durationMs)}</span>
   {#if loading}
-    <Spinner size={11} label="Loading rows" />
+    <span class="inline-flex shrink-0" in:fadeIn={FAST} out:fadeOut>
+      <Spinner size={11} label="Loading rows" />
+    </span>
   {/if}
   <span class="flex-1"></span>
   <IconButton

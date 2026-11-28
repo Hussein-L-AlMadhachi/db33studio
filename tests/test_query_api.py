@@ -48,6 +48,46 @@ def test_multiple_statements(api_client: TestClient, sqlite_connection: dict):
     assert data["statements"][1]["command"] == "UPDATE"
 
 
+def test_statement_ids_follow_the_statement_text(
+    api_client: TestClient, sqlite_connection: dict
+):
+    first = data_of(
+        _run(
+            api_client,
+            sqlite_connection["id"],
+            "SELECT 1 AS one; SELECT count(*) AS n FROM orders;",
+        )
+    )
+    second = data_of(
+        _run(
+            api_client,
+            sqlite_connection["id"],
+            "SELECT count(*) AS n FROM orders; SELECT 1 AS one;",
+        )
+    )
+
+    first_ids = [statement["id"] for statement in first["statements"]]
+    second_ids = [statement["id"] for statement in second["statements"]]
+
+    assert all(first_ids)
+    assert len(set(first_ids)) == 2
+    # The same statements swapped in the script keep their ids, which is what
+    # lets the result tabs animate their move instead of fading out and in.
+    assert second_ids == list(reversed(first_ids))
+
+
+def test_duplicate_statements_get_distinct_ids(
+    api_client: TestClient, sqlite_connection: dict
+):
+    data = data_of(
+        _run(api_client, sqlite_connection["id"], "SELECT 1 AS one; SELECT 1 AS one;")
+    )
+
+    ids = [statement["id"] for statement in data["statements"]]
+    assert len(ids) == 2
+    assert len(set(ids)) == 2
+
+
 def test_sql_error_maps_to_400(api_client: TestClient, sqlite_connection: dict):
     response = _run(api_client, sqlite_connection["id"], "SELECT * FROM nope")
 

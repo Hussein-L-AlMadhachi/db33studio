@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Row, TableColumn } from '../../api/types';
   import { displayValue, prettyJson } from '../../format';
+  import { fadeIn } from '../../motion';
   import { workspace } from '../../stores/workspace.svelte';
   import Badge from '../ui/Badge.svelte';
   import Button from '../ui/Button.svelte';
@@ -60,7 +61,10 @@
   class="flex w-[300px] shrink-0 flex-col overflow-hidden border-l border-border bg-surface"
 >
   {#if row === null}
-    <div class="flex min-h-0 flex-1 items-center justify-center px-6 text-center">
+    <div
+      class="flex min-h-0 flex-1 items-center justify-center px-6 text-center"
+      in:fadeIn
+    >
       <p class="text-[12px] leading-relaxed text-muted">
         Select a row with its number to inspect the fields and follow foreign keys.
       </p>
@@ -68,6 +72,7 @@
   {:else}
     <div
       class="flex shrink-0 items-center justify-between gap-2 border-b border-border px-3.5 py-3"
+      in:fadeIn
     >
       <div class="text-[13px] font-semibold">
         Row
@@ -82,7 +87,7 @@
       />
     </div>
 
-    <div class="min-h-0 flex-1 overflow-auto py-1.5">
+    <div class="min-h-0 flex-1 overflow-auto py-1.5" in:fadeIn>
       {#each columns as column (column.name)}
         {@const display = displayValue(row[column.name])}
         <div class="flex flex-col gap-[3px] px-3.5 py-[7px]">

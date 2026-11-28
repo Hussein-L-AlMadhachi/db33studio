@@ -1,5 +1,6 @@
 <script lang="ts">
   import IconButton from './IconButton.svelte';
+  import { fadeOut, flyIn, reorder } from '../../motion';
   import { toast, type ToastKind } from '../../stores/toast.svelte';
 
   const dots: Record<ToastKind, string> = {
@@ -15,6 +16,9 @@
 >
   {#each toast.items as item (item.id)}
     <div
+      animate:reorder
+      in:flyIn={{ x: 16, y: 0 }}
+      out:fadeOut
       class="pointer-events-auto flex items-start gap-2 rounded-card border border-border bg-surface px-3 py-2 shadow-xl"
       role={item.kind === 'error' ? 'alert' : 'status'}
     >

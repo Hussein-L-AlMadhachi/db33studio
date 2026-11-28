@@ -5,6 +5,7 @@
   import type { QueryResponse, StatementResult } from '../../api/types';
   import { formatDuration, formatNumber } from '../../format';
   import type { Dialect } from '../../highlight';
+  import { fadeIn, fadeOut, flyIn, slideIn, slideOut } from '../../motion';
   import { registerShortcut, shortcutLabel, shortcutTitle } from '../../shortcuts';
   import { catalog } from '../../stores/catalog.svelte';
   import { columns } from '../../stores/columns.svelte';
@@ -291,6 +292,8 @@
       <span
         class="mono hidden items-center gap-1.5 text-[11px] text-muted md:flex"
         title="Query in progress"
+        in:fadeIn
+        out:fadeOut
       >
         <Spinner size={11} />
         Running
@@ -299,6 +302,8 @@
       <span
         class="mono hidden items-center gap-1 text-[11px] font-medium text-bad md:flex"
         title="The last run failed"
+        in:fadeIn
+        out:fadeOut
       >
         <Icon name="alert" size={12} />
         Failed
@@ -307,6 +312,8 @@
       <span
         class="mono hidden items-center gap-1 text-[11px] font-medium text-ok md:flex"
         title="The last run finished without errors"
+        in:fadeIn
+        out:fadeOut
       >
         <Icon name="check" size={12} />
         Succeeded &middot; {formatDuration(result.duration_ms)}
@@ -385,65 +392,81 @@
       ></span>
     </div>
 
+    <!-- Each strip adds or removes a row above the grid: the wrapper slides its
+         height so the result area grows and shrinks, the content fades. -->
     {#if running}
-      <div
-        class="flex shrink-0 items-center gap-2 border-b border-border bg-surface px-4 py-2 text-muted"
-      >
-        <Spinner size={12} />
-        <p class="text-[12px] leading-relaxed">Running query</p>
+      <div class="shrink-0" in:slideIn out:slideOut>
+        <div
+          class="flex shrink-0 items-center gap-2 border-b border-border bg-surface px-4 py-2 text-muted"
+          in:flyIn={{ y: -4 }}
+          out:fadeOut
+        >
+          <Spinner size={12} />
+          <p class="text-[12px] leading-relaxed">Running query</p>
+        </div>
       </div>
     {:else if error !== null && !outcomeHidden}
-      <div
-        class="flex shrink-0 items-start gap-2 border-b border-bad/40 bg-bad/10 px-4 py-2 text-bad"
-        role="alert"
-      >
-        <Icon name="alert" size={14} class="mt-0.5" />
-        <div class="min-w-0 flex-1">
-          <p class="text-[12px] font-semibold">Query failed</p>
-          <p class="break-words font-mono text-[12px] leading-relaxed">
-            {error.message}
-          </p>
-          {#if error.code !== 'QueryFailed'}
-            <p class="text-[11px] text-bad/80">{error.code}</p>
-          {/if}
-        </div>
-        <Button
-          size="sm"
-          variant="danger"
-          disabled={!canRun}
-          title={shortcutTitle('refresh', 'Retry the query')}
-          onclick={retry}>Retry</Button
+      <div class="shrink-0" in:slideIn out:slideOut>
+        <div
+          class="flex shrink-0 items-start gap-2 border-b border-bad/40 bg-bad/10 px-4 py-2 text-bad"
+          role="alert"
+          in:flyIn={{ y: -4 }}
+          out:fadeOut
         >
-        <IconButton
-          ariaLabel="Dismiss error"
-          title={shortcutTitle('dismiss', 'Dismiss error')}
-          icon="x"
-          size="sm"
-          onclick={() => (outcomeHidden = true)}
-        />
+          <Icon name="alert" size={14} class="mt-0.5" />
+          <div class="min-w-0 flex-1">
+            <p class="text-[12px] font-semibold">Query failed</p>
+            <p class="break-words font-mono text-[12px] leading-relaxed">
+              {error.message}
+            </p>
+            {#if error.code !== 'QueryFailed'}
+              <p class="text-[11px] text-bad/80">{error.code}</p>
+            {/if}
+          </div>
+          <Button
+            size="sm"
+            variant="danger"
+            disabled={!canRun}
+            title={shortcutTitle('refresh', 'Retry the query')}
+            onclick={retry}>Retry</Button
+          >
+          <IconButton
+            ariaLabel="Dismiss error"
+            title={shortcutTitle('dismiss', 'Dismiss error')}
+            icon="x"
+            size="sm"
+            onclick={() => (outcomeHidden = true)}
+          />
+        </div>
       </div>
     {:else if result !== null && !outcomeHidden}
-      <div
-        class="flex shrink-0 items-center gap-2 border-b border-ok/40 bg-ok/10 px-4 py-2 text-ok"
-      >
-        <Icon name="check" size={14} />
-        <p class="min-w-0 flex-1 text-[12px] leading-relaxed">
-          <span class="font-semibold">Query succeeded</span>
-          <span> &middot; {successSummary}</span>
-        </p>
-        <IconButton
-          ariaLabel="Dismiss result summary"
-          title={shortcutTitle('dismiss', 'Dismiss result summary')}
-          icon="x"
-          size="sm"
-          onclick={() => (outcomeHidden = true)}
-        />
+      <div class="shrink-0" in:slideIn out:slideOut>
+        <div
+          class="flex shrink-0 items-center gap-2 border-b border-ok/40 bg-ok/10 px-4 py-2 text-ok"
+          in:flyIn={{ y: -4 }}
+          out:fadeOut
+        >
+          <Icon name="check" size={14} />
+          <p class="min-w-0 flex-1 text-[12px] leading-relaxed">
+            <span class="font-semibold">Query succeeded</span>
+            <span> &middot; {successSummary}</span>
+          </p>
+          <IconButton
+            ariaLabel="Dismiss result summary"
+            title={shortcutTitle('dismiss', 'Dismiss result summary')}
+            icon="x"
+            size="sm"
+            onclick={() => (outcomeHidden = true)}
+          />
+        </div>
       </div>
     {/if}
 
     <div class="flex min-h-0 flex-1 flex-col">
+      <!-- The region swaps between empty states and the grid in place. It fades
+           in only: an outro would keep both blocks in the flex row for a frame. -->
       {#if result === null}
-        <div class="flex flex-1 items-center justify-center">
+        <div class="flex flex-1 items-center justify-center" in:fadeIn>
           <EmptyState
             icon="code"
             title="No results yet"
@@ -451,7 +474,7 @@
           />
         </div>
       {:else if result.statements.length === 0}
-        <div class="flex flex-1 items-center justify-center">
+        <div class="flex flex-1 items-center justify-center" in:fadeIn>
           <EmptyState
             icon="table"
             title="No rows returned"
@@ -459,11 +482,13 @@
           />
         </div>
       {:else}
-        <ResultGrid
-          statements={result.statements}
-          {selectedIndex}
-          onselect={(index) => (selectedIndex = index)}
-        />
+        <div class="flex min-h-0 flex-1 flex-col" in:fadeIn>
+          <ResultGrid
+            statements={result.statements}
+            {selectedIndex}
+            onselect={(index) => (selectedIndex = index)}
+          />
+        </div>
       {/if}
     </div>
   </div>

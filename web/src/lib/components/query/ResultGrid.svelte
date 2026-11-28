@@ -2,6 +2,7 @@
   import { tick } from 'svelte';
   import type { StatementResult } from '../../api/types';
   import { downloadText, formatDuration, formatNumber, rowsToCsv } from '../../format';
+  import { fadeIn, fadeOut, reorder, slideIn, slideOut } from '../../motion';
   import { registerShortcut, shortcutTitle } from '../../shortcuts';
   import DataGrid from '../data/DataGrid.svelte';
   import Button from '../ui/Button.svelte';
@@ -89,7 +90,7 @@
       role="tablist"
       aria-label="Statements"
     >
-      {#each statements as item, index (index)}
+      {#each statements as item, index (item.id)}
         {@const active = index === activeIndex}
         <button
           type="button"
@@ -101,6 +102,9 @@
             : 'border-transparent text-muted hover:bg-raised/60 hover:text-text'}"
           onclick={() => onselect(index)}
           onkeydown={(event) => void handleTabKey(event, index)}
+          animate:reorder
+          in:fadeIn
+          out:fadeOut
         >
           <span class="mono text-[10px] text-faint">{index + 1}</span>
           <span class="text-[12px] font-medium">{commandLabel(item)}</span>
@@ -111,21 +115,33 @@
     </div>
   {/if}
 
-  <div class="min-h-0 flex-1">
+  <!-- The branches stack in one cell so the outgoing panel can fade while the
+       next one fades in, without both claiming a share of the height. -->
+  <div class="relative min-h-0 flex-1">
     {#if statement === null}
-      <div class="flex h-full items-center justify-center px-6 text-[12px] text-muted">
+      <div
+        class="absolute inset-0 flex items-center justify-center px-6 text-[12px] text-muted"
+        in:fadeIn
+        out:fadeOut
+      >
         No rows returned.
       </div>
     {:else if hasColumns}
-      <DataGrid
-        columns={gridColumns}
-        {rows}
-        selectedIndex={null}
-        showRowNumbers
-        emptyMessage="No rows returned"
-      />
+      <div class="absolute inset-0" in:fadeIn out:fadeOut>
+        <DataGrid
+          columns={gridColumns}
+          {rows}
+          selectedIndex={null}
+          showRowNumbers
+          emptyMessage="No rows returned"
+        />
+      </div>
     {:else}
-      <div class="flex h-full items-center justify-center px-6">
+      <div
+        class="absolute inset-0 flex items-center justify-center px-6"
+        in:fadeIn
+        out:fadeOut
+      >
         <div class="text-center">
           {#if rowCount > 0}
             <p class="text-[13px] font-medium">Statement executed.</p>
@@ -141,35 +157,41 @@
   </div>
 
   {#if statement !== null}
-    <footer
-      class="flex h-[34px] shrink-0 items-center gap-3.5 border-t border-border bg-surface px-4 text-[12px] text-muted"
-    >
-      <span>
-        {#if hasColumns}
-          {formatNumber(rows.length)}
-          {rows.length === 1 ? 'row' : 'rows'}
-        {:else}
-          {formatNumber(rowCount)}
-          {rowCount === 1 ? 'row affected' : 'rows affected'}
-        {/if}
-      </span>
-      <span class="mono">{formatDuration(statement.duration_ms)}</span>
-      {#if statement.truncated}
-        <span class="flex items-center gap-1 text-warn">
-          <Icon name="alert" size={12} />
-          Showing the first {formatNumber(rows.length)} rows
-        </span>
-      {/if}
-      <span class="flex-1"></span>
-      <Button
-        size="sm"
-        disabled={rows.length === 0}
-        title={shortcutTitle('export', 'Download these rows as CSV')}
-        onclick={exportCsv}
+    <!-- The footer is a fixed row: slide the wrapper so the panel above it
+         grows back instead of jumping when the last statement disappears. -->
+    <div class="shrink-0" in:slideIn out:slideOut>
+      <footer
+        class="flex h-[34px] shrink-0 items-center gap-3.5 border-t border-border bg-surface px-4 text-[12px] text-muted"
+        in:fadeIn
+        out:fadeOut
       >
-        <Icon name="download" size={12} />
-        Copy CSV
-      </Button>
-    </footer>
+        <span>
+          {#if hasColumns}
+            {formatNumber(rows.length)}
+            {rows.length === 1 ? 'row' : 'rows'}
+          {:else}
+            {formatNumber(rowCount)}
+            {rowCount === 1 ? 'row affected' : 'rows affected'}
+          {/if}
+        </span>
+        <span class="mono">{formatDuration(statement.duration_ms)}</span>
+        {#if statement.truncated}
+          <span class="flex items-center gap-1 text-warn">
+            <Icon name="alert" size={12} />
+            Showing the first {formatNumber(rows.length)} rows
+          </span>
+        {/if}
+        <span class="flex-1"></span>
+        <Button
+          size="sm"
+          disabled={rows.length === 0}
+          title={shortcutTitle('export', 'Download these rows as CSV')}
+          onclick={exportCsv}
+        >
+          <Icon name="download" size={12} />
+          Copy CSV
+        </Button>
+      </footer>
+    </div>
   {/if}
 </div>

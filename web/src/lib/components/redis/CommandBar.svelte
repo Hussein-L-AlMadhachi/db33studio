@@ -5,6 +5,7 @@
   import type { RedisCommandResponse, RedisResultType, RedisType } from '../../api/types';
   import { formatDuration } from '../../format';
   import { highlight } from '../../highlight';
+  import { FAST, fadeOut, flyIn } from '../../motion';
   import { registerShortcut, shortcutTitle } from '../../shortcuts';
   import Button from '../ui/Button.svelte';
 
@@ -137,11 +138,20 @@
 
 <div class="shrink-0 border-t border-border bg-surface">
   {#if error !== null}
-    <div class="border-b border-border bg-bg px-4 py-2.5" role="alert">
+    <div
+      class="border-b border-border bg-bg px-4 py-2.5"
+      role="alert"
+      in:flyIn={{ y: 4, duration: FAST }}
+      out:fadeOut
+    >
       <p class="mono whitespace-pre-wrap break-words text-[12px] text-bad">{error}</p>
     </div>
   {:else if result !== null}
-    <div class="max-h-[240px] overflow-auto border-b border-border bg-bg px-4 py-2.5">
+    <div
+      class="max-h-[240px] overflow-auto border-b border-border bg-bg px-4 py-2.5"
+      in:flyIn={{ y: 4, duration: FAST }}
+      out:fadeOut
+    >
       <div class="mb-1.5 flex items-center gap-2">
         <span class="mono text-[10.5px] uppercase tracking-wide text-faint">
           {resultLabel(result.result_type)}

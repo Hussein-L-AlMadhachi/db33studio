@@ -2,6 +2,7 @@
   import { tick } from 'svelte';
   import Icon from '../ui/Icon.svelte';
   import { dropTargetIndex } from '../../tabs';
+  import { FAST, fadeOut, flyIn, reorder } from '../../motion';
   import { registerShortcut, shortcutLabel, shortcutTitle } from '../../shortcuts';
   import { workspace, type Tab } from '../../stores/workspace.svelte';
 
@@ -81,10 +82,12 @@
   }
 
   function handleKeydown(event: KeyboardEvent, tab: Tab, index: number): void {
-    if (!event.altKey) return;
+    // Plain Alt+Arrow switches tabs; reordering the focused one needs Shift.
+    if (!event.altKey || !event.shiftKey) return;
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
 
-    // The strip owns Alt+Arrow, including at both ends where Alt+Left would go back in history.
+    // The strip owns Alt+Shift+Arrow here, including at both ends where the
+    // browser would otherwise treat Alt+Left as "back".
     event.preventDefault();
 
     const target = event.key === 'ArrowLeft' ? index - 1 : index + 1;
@@ -135,6 +138,9 @@
     <div
       role="presentation"
       draggable="true"
+      animate:reorder
+      in:flyIn={{ x: 0, y: -4, duration: FAST }}
+      out:fadeOut
       class="relative flex shrink-0 items-stretch border-r border-border {active
         ? 'bg-bg [box-shadow:inset_0_2px_0_var(--accent)]'
         : ''}"

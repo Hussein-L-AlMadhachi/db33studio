@@ -34,7 +34,7 @@ Every method returns a dataclass from `base.py` (never a raw driver row):
 | `tree()` | `TreeResult`: schemas, tables (`kind` `table`/`view`, `row_estimate`), enums, counts and `size_bytes` |
 | `table_data(schema, table, where=, order_by=, limit=, offset=)` | `TableData`: columns, rows, `total_rows` counted with the same `where`, clamped limit/offset, duration |
 | `table_structure(schema, table)` | dict: `ddl`, `columns`, `constraints`, `indexes`, `foreign_keys.outgoing/incoming` |
-| `run_sql(sql, limit)` | one `StatementResult` per statement: columns, rows, `row_count`, `duration_ms`, `command`, `truncated` |
+| `run_sql(sql, limit)` | one `StatementResult` per statement: columns, rows, `row_count`, `duration_ms`, `command`, `truncated`. The query handler stamps `id` from the statement text. |
 
 `docs/CONTRACT.md` is the source of truth for the exact JSON field names.
 Anything a driver returns that is not JSON (Decimal, datetime, bytes, UUID,

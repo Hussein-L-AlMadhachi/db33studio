@@ -3,6 +3,7 @@
   import type { Connection, ConnectionInput, Engine, TestResult } from '../../api/types';
   import { formatDuration } from '../../format';
   import { registerShortcut, shortcutTitle } from '../../shortcuts';
+  import { FAST, fadeOut, flyIn } from '../../motion';
   import { connections } from '../../stores/connections.svelte';
   import { toast } from '../../stores/toast.svelte';
   import { workspace } from '../../stores/workspace.svelte';
@@ -252,6 +253,8 @@
           <div
             role="alert"
             class="flex items-start gap-2 rounded-card border border-bad/40 bg-bad/10 px-3 py-2.5 text-[12.5px] text-bad"
+            in:flyIn={{ y: -3, duration: FAST }}
+            out:fadeOut
           >
             <Icon name="alert" size={14} class="mt-0.5 shrink-0" />
             <span class="min-w-0 break-words">{error}</span>
@@ -265,6 +268,8 @@
               class="flex min-w-0 items-center gap-2 text-[12.5px] {testResult.ok
                 ? 'text-ok'
                 : 'text-bad'}"
+              in:flyIn={{ y: -3, duration: FAST }}
+              out:fadeOut
             >
               <span
                 class="h-2 w-2 shrink-0 rounded-full {testResult.ok ? 'bg-ok' : 'bg-bad'}"

@@ -20,6 +20,7 @@
   import { theme } from './lib/stores/theme.svelte';
   import { workspace } from './lib/stores/workspace.svelte';
   import { installShortcuts, registerShortcut } from './lib/shortcuts';
+  import { sideIn, sideOut } from './lib/motion';
 
   let jumpOpen = $state(false);
 
@@ -76,8 +77,22 @@
         },
         { active: onWorkspace, global: true },
       ),
-      registerShortcut('previousTab', () => stepTab(-1), { active: onWorkspace, global: true }),
-      registerShortcut('nextTab', () => stepTab(1), { active: onWorkspace, global: true }),
+      // Alt+Arrow is swallowed even when there is nothing to switch to, so it
+      // never reaches the browser as "back" while the strip is on screen.
+      registerShortcut(
+        'previousTab',
+        () => {
+          if (onWorkspace()) stepTab(-1);
+        },
+        { global: true },
+      ),
+      registerShortcut(
+        'nextTab',
+        () => {
+          if (onWorkspace()) stepTab(1);
+        },
+        { global: true },
+      ),
     ];
 
     return () => {
@@ -136,7 +151,14 @@
         </div>
       {:else}
         {#if !layout.sidebarCollapsed}
-          <ObjectTree connection={activeConnection} />
+          <!-- basis-auto + explicit width so sideIn/sideOut can drive the column width. -->
+          <div
+            class="flex min-h-0 w-[248px] min-w-[220px] max-w-[280px] shrink grow basis-auto"
+            in:sideIn={{ side: 'left' }}
+            out:sideOut={{ side: 'left' }}
+          >
+            <ObjectTree connection={activeConnection} />
+          </div>
         {/if}
 
         <main class="flex min-h-0 min-w-0 grow-[999] shrink basis-[560px] flex-col">

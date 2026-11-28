@@ -3,6 +3,7 @@
   import { fetchTableData } from '../../api/schema';
   import type { Row, TableColumn, TableData } from '../../api/types';
   import { downloadText, rowsToCsv } from '../../format';
+  import { fadeOut, flyIn, sideIn, sideOut } from '../../motion';
   import { registerShortcut, shortcutTitle } from '../../shortcuts';
   import { connections } from '../../stores/connections.svelte';
   import { layout } from '../../stores/layout.svelte';
@@ -228,79 +229,99 @@
       onViewChange={changeView}
     />
 
-    {#if view === 'data'}
-      <FilterBar {tab} onApply={patchTab} />
-
-      {#if dataError !== null}
+    <!-- Both views share one stacking area, so the outgoing view fades while the
+         incoming one flies in without either of them pushing the other. -->
+    <div class="relative flex min-h-0 flex-1">
+      {#if view === 'data'}
         <div
-          class="flex shrink-0 items-start gap-2 border-b border-bad/40 bg-bad/10 px-4 py-2 text-bad"
-          role="alert"
+          class="absolute inset-0 flex min-h-0 flex-col"
+          in:flyIn={{ y: 4 }}
+          out:fadeOut
         >
-          <Icon name="alert" size={14} class="mt-0.5" />
-          <div class="min-w-0 flex-1">
-            <p class="break-words font-mono text-[12px] leading-relaxed">
-              {dataError.message}
-            </p>
-            {#if dataError.code !== 'QueryFailed'}
-              <p class="text-[11px] text-bad/80">{dataError.code}</p>
+          <FilterBar {tab} onApply={patchTab} />
+
+          {#if dataError !== null}
+            <div
+              class="flex shrink-0 items-start gap-2 border-b border-bad/40 bg-bad/10 px-4 py-2 text-bad"
+              role="alert"
+            >
+              <Icon name="alert" size={14} class="mt-0.5" />
+              <div class="min-w-0 flex-1">
+                <p class="break-words font-mono text-[12px] leading-relaxed">
+                  {dataError.message}
+                </p>
+                {#if dataError.code !== 'QueryFailed'}
+                  <p class="text-[11px] text-bad/80">{dataError.code}</p>
+                {/if}
+              </div>
+              <Button
+                size="sm"
+                variant="danger"
+                title={shortcutTitle('refresh', 'Retry loading this table')}
+                onclick={retryData}>Retry</Button
+              >
+            </div>
+          {/if}
+
+          <div class="flex min-h-0 flex-1">
+            <div class="flex min-w-0 flex-1 flex-col">
+              <div class="min-h-0 flex-1">
+                <DataGrid
+                  {columns}
+                  {rows}
+                  {selectedIndex}
+                  offset={data?.offset ?? (tab.offset ?? 0)}
+                  onselect={(index) => (selectedIndex = index)}
+                  emptyMessage={tab.where
+                    ? 'No rows match this filter.'
+                    : 'No rows in this table.'}
+                />
+              </div>
+            </div>
+            {#if !layout.inspectorCollapsed}
+              <div
+                class="flex shrink-0"
+                in:sideIn={{ side: 'right' }}
+                out:sideOut={{ side: 'right' }}
+              >
+                <RowInspector
+                  {columns}
+                  row={selectedRow}
+                  rowNumber={selectedRowNumber}
+                  {schema}
+                />
+              </div>
             {/if}
           </div>
-          <Button
-            size="sm"
-            variant="danger"
-            title={shortcutTitle('refresh', 'Retry loading this table')}
-            onclick={retryData}>Retry</Button
-          >
+
+          <Pagination
+            total={data?.total_rows ?? 0}
+            returned={data?.returned_rows ?? rows.length}
+            limit={data?.limit ?? (tab.limit ?? 100)}
+            offset={data?.offset ?? (tab.offset ?? 0)}
+            durationMs={data?.duration_ms ?? null}
+            {loading}
+            onPrev={goPrev}
+            onNext={goNext}
+          />
+        </div>
+      {:else if connections.activeId !== null}
+        <div
+          class="absolute inset-0 min-h-0"
+          in:flyIn={{ y: 4 }}
+          out:fadeOut
+        >
+          <StructureView
+            connectionId={connections.activeId}
+            {schema}
+            table={tableName}
+            dialect={connections.active?.engine ?? 'sqlite'}
+            refreshToken={structureRefreshToken}
+            bind:ddl={structureDdl}
+            bind:loading={structureLoading}
+          />
         </div>
       {/if}
-
-      <div class="flex min-h-0 flex-1">
-        <div class="flex min-w-0 flex-1 flex-col">
-          <div class="min-h-0 flex-1">
-            <DataGrid
-              {columns}
-              {rows}
-              {selectedIndex}
-              offset={data?.offset ?? (tab.offset ?? 0)}
-              onselect={(index) => (selectedIndex = index)}
-              emptyMessage={tab.where
-                ? 'No rows match this filter.'
-                : 'No rows in this table.'}
-            />
-          </div>
-        </div>
-        {#if !layout.inspectorCollapsed}
-          <RowInspector
-            {columns}
-            row={selectedRow}
-            rowNumber={selectedRowNumber}
-            {schema}
-          />
-        {/if}
-      </div>
-
-      <Pagination
-        total={data?.total_rows ?? 0}
-        returned={data?.returned_rows ?? rows.length}
-        limit={data?.limit ?? (tab.limit ?? 100)}
-        offset={data?.offset ?? (tab.offset ?? 0)}
-        durationMs={data?.duration_ms ?? null}
-        {loading}
-        onPrev={goPrev}
-        onNext={goNext}
-      />
-    {:else if connections.activeId !== null}
-      <div class="min-h-0 flex-1">
-        <StructureView
-          connectionId={connections.activeId}
-          {schema}
-          table={tableName}
-          dialect={connections.active?.engine ?? 'sqlite'}
-          refreshToken={structureRefreshToken}
-          bind:ddl={structureDdl}
-          bind:loading={structureLoading}
-        />
-      </div>
-    {/if}
+    </div>
   </div>
 {/if}

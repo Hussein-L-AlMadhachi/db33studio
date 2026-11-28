@@ -28,6 +28,7 @@ Rules that keep the four engines interchangeable:
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import re
@@ -406,9 +407,11 @@ class StatementResult:
     duration_ms: float = 0.0
     command: str | None = None
     truncated: bool = False
+    id: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         return {
+            "id": self.id,
             "columns": list(self.columns),
             "rows": self.rows,
             "row_count": self.row_count,
@@ -416,6 +419,27 @@ class StatementResult:
             "command": self.command,
             "truncated": self.truncated,
         }
+
+
+def assign_statement_ids(statements: list[StatementResult], sql: str) -> None:
+    """Stamp each result with an id derived from the statement that produced it.
+
+    The UI keys its result tabs by these ids. Deriving them from the statement
+    text rather than from the run or the position means a re-run of an edited
+    script keeps the nodes of the statements it still contains, so the ones
+    that moved can animate. Identical statements are numbered in order of
+    appearance to keep the ids unique.
+    """
+    sources = split_statements(sql)
+    seen: dict[str, int] = {}
+
+    for index, result in enumerate(statements):
+        text = sources[index] if index < len(sources) else ""
+        digest = hashlib.sha1(text.encode("utf-8")).hexdigest()[:12]
+        occurrence = seen.get(digest, 0)
+        seen[digest] = occurrence + 1
+        result.id = f"{digest}-{occurrence}"
+
 
 
 # -- the engine ------------------------------------------------------------

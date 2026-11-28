@@ -6,6 +6,7 @@
     groupRedisKeys,
     redisKeyLabel,
   } from '../../format';
+  import { FAST, fadeIn, fadeOut, reorder } from '../../motion';
   import { redisTypeClass, redisTypeLabel } from '../../redisTheme';
   import { registerShortcut, shortcutTitle } from '../../shortcuts';
   import Button from '../ui/Button.svelte';
@@ -183,7 +184,7 @@
         >
       </div>
     {:else if loading}
-      <div aria-hidden="true">
+      <div aria-hidden="true" in:fadeIn out:fadeOut>
         {#each [64, 88, 52, 76, 96, 60, 84, 48, 72] as width, index (index)}
           <div class="mb-1 flex h-[32px] items-center gap-2 px-2">
             <span class="h-[15px] w-[46px] shrink-0 animate-pulse rounded-[3px] bg-raised"></span>
@@ -227,6 +228,9 @@
                 class="flex h-[32px] w-full items-center gap-2 rounded-control py-0 pl-5 pr-2 text-left transition-colors {selected
                   ? 'bg-accent-bg'
                   : 'hover:bg-raised'}"
+                animate:reorder
+                in:fadeIn={FAST}
+                out:fadeOut
                 aria-current={selected ? 'true' : undefined}
                 title={entry.key}
                 onclick={() => onSelect(entry.key)}
