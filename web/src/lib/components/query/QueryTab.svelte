@@ -416,11 +416,11 @@
           <Icon name="alert" size={14} class="mt-0.5" />
           <div class="min-w-0 flex-1">
             <p class="text-[12px] font-semibold">Query failed</p>
-            <p class="break-words font-mono text-[12px] leading-relaxed">
+            <p class="break-words font-mono text-[12px] leading-relaxed text-text">
               {error.message}
             </p>
             {#if error.code !== 'QueryFailed'}
-              <p class="text-[11px] text-bad/80">{error.code}</p>
+              <p class="text-[11px] text-muted">{error.code}</p>
             {/if}
           </div>
           <Button

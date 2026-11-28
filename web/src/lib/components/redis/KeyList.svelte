@@ -174,7 +174,7 @@
         class="m-1.5 rounded-card border border-bad/40 bg-bad/10 p-2.5 text-bad"
         role="alert"
       >
-        <p class="mono break-words text-[11.5px] leading-relaxed">{error}</p>
+        <p class="mono break-words text-[11.5px] leading-relaxed text-text">{error}</p>
         <Button
           size="sm"
           variant="danger"

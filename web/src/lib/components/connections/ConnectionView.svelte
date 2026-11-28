@@ -257,7 +257,7 @@
             out:fadeOut
           >
             <Icon name="alert" size={14} class="mt-0.5 shrink-0" />
-            <span class="min-w-0 break-words">{error}</span>
+            <span class="min-w-0 break-words text-text">{error}</span>
           </div>
         {/if}
 

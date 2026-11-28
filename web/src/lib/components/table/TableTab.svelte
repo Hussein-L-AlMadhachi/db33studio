@@ -15,7 +15,9 @@
   import DataGrid from '../data/DataGrid.svelte';
   import Button from '../ui/Button.svelte';
   import EmptyState from '../ui/EmptyState.svelte';
+  import ErrorState from '../ui/ErrorState.svelte';
   import Icon from '../ui/Icon.svelte';
+  import Spinner from '../ui/Spinner.svelte';
   import FilterBar from './FilterBar.svelte';
   import Pagination from './Pagination.svelte';
   import RowInspector from './RowInspector.svelte';
@@ -42,9 +44,25 @@
     offset: number;
   }
 
-  let data = $state<TableData | null>(null);
+  interface DataSnapshot {
+    /** The selection the rows were fetched for. */
+    key: string;
+    data: TableData;
+  }
+
+  interface DataFailure {
+    key: string;
+    error: TableError;
+  }
+
+  /**
+   * Rows and failures are stored with the selection they belong to. Switching
+   * tabs swaps both keys at once, so a failed table can never keep showing the
+   * rows of the one before it.
+   */
+  let dataEntry = $state<DataSnapshot | null>(null);
+  let dataFailure = $state<DataFailure | null>(null);
   let loading = $state(false);
-  let dataError = $state<TableError | null>(null);
   let selectedIndex = $state<number | null>(null);
 
   let dataRefreshToken = $state(0);
@@ -64,20 +82,32 @@
   );
   const requestKey = $derived(`${selectionKey}\u0000${dataRefreshToken}`);
 
-  const columns = $derived<TableColumn[]>(data?.columns ?? []);
-  const rows = $derived<Row[]>(data?.rows ?? []);
+  const currentData = $derived(
+    dataEntry !== null && dataEntry.key === selectionKey ? dataEntry.data : null,
+  );
+  const dataError = $derived(
+    dataFailure !== null && dataFailure.key === selectionKey
+      ? dataFailure.error
+      : null,
+  );
+
+  const columns = $derived<TableColumn[]>(currentData?.columns ?? []);
+  const rows = $derived<Row[]>(currentData?.rows ?? []);
   const selectedRow = $derived(selectedIndex === null ? null : (rows[selectedIndex] ?? null));
   const selectedRowNumber = $derived(
     selectedIndex === null ? null : (tab.offset ?? 0) + selectedIndex + 1,
   );
   const busy = $derived(view === 'structure' ? structureLoading : loading);
   const canExport = $derived(
-    view === 'structure' ? structureDdl !== null : rows.length > 0,
+    view === 'structure'
+      ? structureDdl !== null
+      : (currentData?.rows.length ?? 0) > 0,
   );
 
   let requestId = 0;
   let lastRequestKey = '';
   let lastSelectionKey = '';
+  let lastIdentityKey = '';
 
   function toTableError(caught: unknown): TableError {
     if (caught instanceof ApiError) {
@@ -86,18 +116,22 @@
     return { code: 'Error', message: errorMessage(caught) };
   }
 
-  async function loadData(connectionId: number, query: DataRequest): Promise<void> {
+  async function loadData(
+    connectionId: number,
+    key: string,
+    query: DataRequest,
+  ): Promise<void> {
     const request = ++requestId;
     loading = true;
-    dataError = null;
+    dataFailure = null;
 
     try {
       const result = await fetchTableData(connectionId, query);
       if (request !== requestId) return;
-      data = result;
+      dataEntry = { key, data: result };
     } catch (caught) {
       if (request !== requestId) return;
-      dataError = toTableError(caught);
+      dataFailure = { key, error: toTableError(caught) };
     } finally {
       if (request === requestId) loading = false;
     }
@@ -106,6 +140,7 @@
   $effect(() => {
     const key = requestKey;
     const selection = selectionKey;
+    const identity = identityKey;
     const connectionId = connections.activeId;
     const table = tab.table ?? '';
     const schemaName = tab.schema ?? null;
@@ -118,9 +153,10 @@
       requestId += 1;
       lastRequestKey = '';
       lastSelectionKey = '';
-      data = null;
+      dataEntry = null;
+      dataFailure = null;
       loading = false;
-      dataError = null;
+      structureDdl = null;
       return;
     }
 
@@ -132,7 +168,13 @@
       selectedIndex = null;
     }
 
-    void loadData(connectionId, {
+    // The toolbar export belongs to this table only.
+    if (identity !== lastIdentityKey) {
+      lastIdentityKey = identity;
+      structureDdl = null;
+    }
+
+    void loadData(connectionId, selection, {
       schema: schemaName,
       table,
       where: where === '' ? null : where,
@@ -179,13 +221,13 @@
       }
       return;
     }
-    if (data === null || data.rows.length === 0) return;
+    if (currentData === null || currentData.rows.length === 0) return;
 
     downloadText(
       `${base}.csv`,
       rowsToCsv(
-        data.columns.map((column) => column.name),
-        data.rows,
+        currentData.columns.map((column) => column.name),
+        currentData.rows,
       ),
       'text/csv;charset=utf-8',
     );
@@ -221,7 +263,7 @@
   <div class="flex h-full min-h-0 flex-col overflow-hidden" role="tabpanel" aria-label={tab.title}>
     <TableToolbar
       {tab}
-      totalRows={data?.total_rows ?? null}
+      totalRows={currentData?.total_rows ?? null}
       loading={busy}
       {canExport}
       onRefresh={refresh}
@@ -240,70 +282,91 @@
         >
           <FilterBar {tab} onApply={patchTab} />
 
-          {#if dataError !== null}
+          {#if dataError !== null && currentData === null}
+            <div class="flex min-h-0 flex-1 items-center justify-center p-4">
+              <ErrorState
+                title={dataError.code === 'ConnectionFailed'
+                  ? 'Database unavailable'
+                  : 'Cannot load this table'}
+                message={dataError.message}
+                code={dataError.code}
+                onRetry={retryData}
+              />
+            </div>
+          {:else if currentData === null}
             <div
-              class="flex shrink-0 items-start gap-2 border-b border-bad/40 bg-bad/10 px-4 py-2 text-bad"
-              role="alert"
+              class="flex min-h-0 flex-1 items-center justify-center text-muted"
+              role="status"
+              aria-label="Loading rows"
             >
-              <Icon name="alert" size={14} class="mt-0.5" />
-              <div class="min-w-0 flex-1">
-                <p class="break-words font-mono text-[12px] leading-relaxed">
-                  {dataError.message}
-                </p>
-                {#if dataError.code !== 'QueryFailed'}
-                  <p class="text-[11px] text-bad/80">{dataError.code}</p>
-                {/if}
-              </div>
-              <Button
-                size="sm"
-                variant="danger"
-                title={shortcutTitle('refresh', 'Retry loading this table')}
-                onclick={retryData}>Retry</Button
-              >
+              <Spinner size={18} />
             </div>
-          {/if}
-
-          <div class="flex min-h-0 flex-1">
-            <div class="flex min-w-0 flex-1 flex-col">
-              <div class="min-h-0 flex-1">
-                <DataGrid
-                  {columns}
-                  {rows}
-                  {selectedIndex}
-                  offset={data?.offset ?? (tab.offset ?? 0)}
-                  onselect={(index) => (selectedIndex = index)}
-                  emptyMessage={tab.where
-                    ? 'No rows match this filter.'
-                    : 'No rows in this table.'}
-                />
-              </div>
-            </div>
-            {#if !layout.inspectorCollapsed}
+          {:else}
+            {#if dataError !== null}
               <div
-                class="flex shrink-0"
-                in:sideIn={{ side: 'right' }}
-                out:sideOut={{ side: 'right' }}
+                class="flex shrink-0 items-start gap-2 border-b border-bad/40 bg-bad/10 px-4 py-2 text-bad"
+                role="alert"
               >
-                <RowInspector
-                  {columns}
-                  row={selectedRow}
-                  rowNumber={selectedRowNumber}
-                  {schema}
-                />
+                <Icon name="alert" size={14} class="mt-0.5" />
+                <div class="min-w-0 flex-1">
+                  <p class="text-[12px] font-semibold">
+                    Could not refresh these rows. Showing the last loaded result.
+                  </p>
+                  <p class="break-words font-mono text-[12px] leading-relaxed text-text">
+                    {dataError.message}
+                  </p>
+                </div>
+                <Button
+                  size="sm"
+                  variant="danger"
+                  title={shortcutTitle('refresh', 'Retry loading this table')}
+                  onclick={retryData}>Retry</Button
+                >
               </div>
             {/if}
-          </div>
 
-          <Pagination
-            total={data?.total_rows ?? 0}
-            returned={data?.returned_rows ?? rows.length}
-            limit={data?.limit ?? (tab.limit ?? 100)}
-            offset={data?.offset ?? (tab.offset ?? 0)}
-            durationMs={data?.duration_ms ?? null}
-            {loading}
-            onPrev={goPrev}
-            onNext={goNext}
-          />
+            <div class="flex min-h-0 flex-1">
+              <div class="flex min-w-0 flex-1 flex-col">
+                <div class="min-h-0 flex-1">
+                  <DataGrid
+                    {columns}
+                    {rows}
+                    {selectedIndex}
+                    offset={currentData.offset}
+                    onselect={(index) => (selectedIndex = index)}
+                    emptyMessage={tab.where
+                      ? 'No rows match this filter.'
+                      : 'No rows in this table.'}
+                  />
+                </div>
+              </div>
+              {#if !layout.inspectorCollapsed}
+                <div
+                  class="flex shrink-0"
+                  in:sideIn={{ side: 'right' }}
+                  out:sideOut={{ side: 'right' }}
+                >
+                  <RowInspector
+                    {columns}
+                    row={selectedRow}
+                    rowNumber={selectedRowNumber}
+                    {schema}
+                  />
+                </div>
+              {/if}
+            </div>
+
+            <Pagination
+              total={currentData.total_rows}
+              returned={currentData.returned_rows}
+              limit={currentData.limit}
+              offset={currentData.offset}
+              durationMs={currentData.duration_ms}
+              {loading}
+              onPrev={goPrev}
+              onNext={goNext}
+            />
+          {/if}
         </div>
       {:else if connections.activeId !== null}
         <div

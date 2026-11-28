@@ -32,12 +32,15 @@
   const databaseOptions = $derived([
     { value: databaseLabel, label: databaseLabel },
   ]);
-  const schemaOptions = $derived(
-    (tree?.schemas ?? []).map((candidate) => ({
+  const schemaOptions = $derived.by(() => {
+    const names = (tree?.schemas ?? []).map((candidate) => ({
       value: candidate.name,
       label: candidate.name,
-    })),
-  );
+    }));
+    // A select with zero options renders as a blank box; show a placeholder
+    // while the tree is loading or after it failed.
+    return names.length > 0 ? names : [{ value: '', label: '\u2014' }];
+  });
 
   const needle = $derived(filter.trim().toLowerCase());
   const tables = $derived(
@@ -102,12 +105,14 @@
         ariaLabel="Database"
         options={databaseOptions}
         value={databaseLabel}
+        disabled={tree === null}
       />
       <Select
         class="min-w-0 flex-1"
         ariaLabel="Schema"
         options={schemaOptions}
         bind:value={schemaName}
+        disabled={tree === null}
         mono
       />
     </div>
@@ -117,6 +122,7 @@
         placeholder="Filter tables"
         ariaLabel="Filter tables"
         bind:value={filter}
+        disabled={tree === null}
       />
       <IconButton
         ariaLabel="Refresh tables"
@@ -141,12 +147,17 @@
       </div>
     {:else if catalog.error !== null && tree === null}
       <div class="px-2 py-3">
-        <p class="flex items-start gap-1.5 text-[12px] leading-relaxed text-bad">
-          <Icon name="alert" size={13} class="mt-px" />
-          <span>{catalog.error}</span>
+        <p class="text-[12px] font-semibold text-bad">Cannot load tables</p>
+        <p class="mt-1 flex items-start gap-1.5 text-[12px] leading-relaxed text-bad">
+          <Icon name="alert" size={13} class="mt-0.5 shrink-0" />
+          <span class="min-w-0 flex-1 break-words">{catalog.error}</span>
         </p>
-        <Button size="sm" class="mt-2" onclick={reload} title={shortcutTitle('refresh', 'Try again')}
-          >Try again</Button
+        <Button
+          size="sm"
+          variant="danger"
+          class="mt-2"
+          onclick={reload}
+          title={shortcutTitle('refresh', 'Try again')}>Try again</Button
         >
       </div>
     {:else if isEmpty}
@@ -217,8 +228,8 @@
 
   {#if catalog.error !== null && tree !== null}
     <p class="flex items-start gap-1.5 border-t border-border px-3 py-2 text-[11px] leading-snug text-bad">
-      <Icon name="alert" size={12} class="mt-px" />
-      <span class="flex-1">{catalog.error}</span>
+      <Icon name="alert" size={12} class="mt-0.5 shrink-0" />
+      <span class="min-w-0 flex-1 break-words">{catalog.error}</span>
     </p>
   {/if}
 </aside>

@@ -36,7 +36,7 @@
     primary: 'border-accent bg-accent text-on-accent hover:opacity-90',
     ghost:
       'border-transparent bg-transparent text-muted hover:bg-raised hover:text-text',
-    danger: 'border-bad/40 bg-bad/10 text-bad hover:bg-bad/20',
+    danger: 'border-bad/40 bg-surface text-bad hover:bg-raised',
   };
 
   const sizes: Record<ButtonSize, string> = {

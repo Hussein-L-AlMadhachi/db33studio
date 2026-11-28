@@ -504,7 +504,7 @@ web/src/
   lib/complete/{analyze.ts,suggest.ts}  # caret analysis and the ranked suggestion list
   lib/highlight/{index.ts,sql.ts,redis.ts,shared.ts}  # per-dialect tokenizer, no dependencies
   lib/components/
-    ui/          Button IconButton Input Select SegmentedControl Badge Spinner EmptyState Modal Toast CopyButton
+    ui/          Button IconButton Input Select SegmentedControl Badge Spinner EmptyState ErrorState Modal Toast CopyButton
     layout/      TitleBar ConnectionRail EngineBadge ThemeToggle JumpSearch
     connections/ ConnectionView EnginePicker ConnectionForm SavedConnections
     workspace/   TabsBar WelcomeEmpty

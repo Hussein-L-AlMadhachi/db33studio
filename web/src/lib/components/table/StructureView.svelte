@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { errorMessage } from '../../api/client';
+  import { ApiError, errorMessage } from '../../api/client';
   import { fetchTableStructure } from '../../api/schema';
   import type {
     ConstraintKind,
@@ -15,7 +15,7 @@
   import Badge from '../ui/Badge.svelte';
   import Button from '../ui/Button.svelte';
   import CopyButton from '../ui/CopyButton.svelte';
-  import EmptyState from '../ui/EmptyState.svelte';
+  import ErrorState from '../ui/ErrorState.svelte';
   import Icon from '../ui/Icon.svelte';
   import Spinner from '../ui/Spinner.svelte';
   import type { BadgeTone } from '../ui/types';
@@ -46,24 +46,52 @@
 
   const EMPTY = '\u2014';
 
-  let structure = $state<TableStructure | null>(null);
-  let error = $state<string | null>(null);
+  interface StructureSnapshot {
+    /** Structure key the payload was fetched for. */
+    key: string;
+    structure: TableStructure;
+  }
+
+  interface StructureFailure {
+    key: string;
+    message: string;
+    code: string;
+  }
+
+  const identity = $derived(structureKey(connectionId, schema, table));
+
+  /**
+   * The structure and the failure are stamped with the table they belong to.
+   * A switched tab therefore renders as loading/error instead of flashing the
+   * previous table's columns and DDL.
+   */
+  let loaded = $state<StructureSnapshot | null>(null);
+  let failure = $state<StructureFailure | null>(null);
   let requestId = 0;
 
-  const columns = $derived(structure?.columns ?? []);
-  const constraints = $derived(structure?.constraints ?? []);
+  const currentStructure = $derived.by(() => {
+    if (loaded !== null && loaded.key === identity) return loaded.structure;
+    return readStructureCache(identity)?.structure ?? null;
+  });
+
+  const currentError = $derived(
+    failure !== null && failure.key === identity ? failure : null,
+  );
+
+  const columns = $derived(currentStructure?.columns ?? []);
+  const constraints = $derived(currentStructure?.constraints ?? []);
   /** DDL is rendered as escaped, tokenised markup by the shared highlighter. */
   const highlightedDdl = $derived(
-    structure?.ddl == null ? '' : highlight(structure.ddl, dialect),
+    currentStructure?.ddl == null ? '' : highlight(currentStructure.ddl, dialect),
   );
   const ddlLineCount = $derived(
-    structure?.ddl == null ? 0 : countLines(structure.ddl),
+    currentStructure?.ddl == null ? 0 : countLines(currentStructure.ddl),
   );
   const ddlGutterWidth = $derived(lineGutterWidth(ddlLineCount));
   const ddlNumbers = $derived(lineNumbersText(ddlLineCount));
-  const indexes = $derived(structure?.indexes ?? []);
-  const outgoing = $derived(structure?.foreign_keys.outgoing ?? []);
-  const incoming = $derived(structure?.foreign_keys.incoming ?? []);
+  const indexes = $derived(currentStructure?.indexes ?? []);
+  const outgoing = $derived(currentStructure?.foreign_keys.outgoing ?? []);
+  const incoming = $derived(currentStructure?.foreign_keys.incoming ?? []);
   const indexBytes = $derived(
     indexes.reduce((total, index) => total + (index.size_bytes ?? 0), 0),
   );
@@ -99,46 +127,60 @@
   });
 
   $effect(() => {
-    const key = structureKey(connectionId, schema, table);
+    const key = identity;
     const token = refreshToken;
     const cached = readStructureCache(key);
 
     if (cached !== undefined && cached.token === token) {
-      structure = cached.structure;
+      loaded = { key, structure: cached.structure };
+      failure = null;
       loading = false;
-      error = null;
       return;
     }
-    void load(key, token);
+    void load(key, token, connectionId, schema, table);
   });
 
   $effect(() => {
-    ddl = structure?.ddl ?? null;
+    ddl = currentStructure?.ddl ?? null;
   });
 
-  async function load(key: string, token: number): Promise<void> {
+  async function load(
+    key: string,
+    token: number,
+    connectionIdValue: number,
+    schemaValue: string | null,
+    tableValue: string,
+  ): Promise<void> {
     const request = ++requestId;
     const cached = readStructureCache(key);
-    structure = cached?.structure ?? null;
+    if (cached !== undefined) loaded = { key, structure: cached.structure };
+    failure = null;
     loading = true;
-    error = null;
 
     try {
-      const result = await fetchTableStructure(connectionId, schema, table);
+      const result = await fetchTableStructure(
+        connectionIdValue,
+        schemaValue,
+        tableValue,
+      );
       if (request !== requestId) return;
-      structure = result;
+      loaded = { key, structure: result };
       writeStructureCache(key, result, token);
     } catch (caught) {
       if (request !== requestId) return;
-      error = errorMessage(caught);
-      structure = cached?.structure ?? null;
+      const api = caught instanceof ApiError ? caught : null;
+      failure = {
+        key,
+        message: errorMessage(caught),
+        code: api?.code ?? 'Error',
+      };
     } finally {
       if (request === requestId) loading = false;
     }
   }
 
   function retry(): void {
-    void load(structureKey(connectionId, schema, table), refreshToken);
+    void load(identity, refreshToken, connectionId, schema, table);
   }
 
   function keyTarget(column: StructureColumn): string | null {
@@ -150,52 +192,55 @@
   }
 </script>
 
-<div class="h-full overflow-auto">
-  <!-- Stacked blocks form a single column: the error banner takes the first row,
-       while the skeleton, the empty state and the content all share the second
-       one, so a load swaps them in place instead of pushing the view down. -->
-  <div class="grid grid-cols-1 space-y-5 p-5">
-    {#if error !== null}
-      <div
-        class="flex items-start gap-2 rounded-card border border-bad/40 bg-bad/10 px-3 py-2 text-bad"
-        role="alert"
-        in:fadeIn
-        out:fadeOut
-      >
-        <Icon name="alert" size={14} class="mt-0.5" />
-        <p class="min-w-0 flex-1 break-words font-mono text-[12px] leading-relaxed">
-          {error}
-        </p>
-        <Button
-          size="sm"
-          variant="danger"
-          title={shortcutTitle('refresh', 'Retry loading the structure')}
-          onclick={retry}>Retry</Button
+{#if currentStructure === null}
+  {#if currentError !== null}
+    <div class="flex h-full items-center justify-center overflow-auto p-5">
+      <ErrorState
+        title={currentError.code === 'ConnectionFailed'
+          ? 'Database unavailable'
+          : 'Cannot load the table structure'}
+        message={currentError.message}
+        code={currentError.code}
+        onRetry={retry}
+      />
+    </div>
+  {:else}
+    <div
+      class="flex h-full items-center justify-center text-muted"
+      role="status"
+      aria-label="Loading structure"
+    >
+      <Spinner size={18} />
+    </div>
+  {/if}
+{:else}
+  <div class="h-full overflow-auto">
+    <div class="space-y-5 p-5">
+      {#if currentError !== null}
+        <div
+          class="flex items-start gap-2 rounded-card border border-bad/40 bg-bad/10 px-3 py-2 text-bad"
+          role="alert"
         >
-      </div>
-    {/if}
+          <Icon name="alert" size={14} class="mt-0.5" />
+          <div class="min-w-0 flex-1">
+            <p class="text-[12px] font-semibold">
+              Could not refresh the structure. Showing the last loaded copy.
+            </p>
+            <p class="break-words font-mono text-[12px] leading-relaxed text-text">
+              {currentError.message}
+            </p>
+          </div>
+          <Button
+            size="sm"
+            variant="danger"
+            title={shortcutTitle('refresh', 'Retry loading the structure')}
+            onclick={retry}>Retry</Button
+          >
+        </div>
+      {/if}
 
-    {#if structure === null && loading}
-      <div
-        class="col-start-1 row-start-2 flex items-center justify-center py-16 text-muted"
-        in:fadeIn
-        out:fadeOut
-      >
-        <Spinner size={18} label="Loading structure" />
-      </div>
-    {:else if structure === null && error === null}
-      <div class="col-start-1 row-start-2" in:fadeIn out:fadeOut>
-        <EmptyState
-          icon="columns"
-          title="No structure"
-          description="The structure of this table is not available."
-        />
-      </div>
-    {/if}
-
-    {#if structure !== null}
       <section
-        class="col-start-1 row-start-2 overflow-hidden rounded-section border border-border bg-surface"
+        class="overflow-hidden rounded-section border border-border bg-surface"
         in:fadeIn
         out:fadeOut
       >
@@ -271,7 +316,7 @@
       </section>
 
       <div
-        class="col-start-1 row-start-3 grid grid-cols-[repeat(auto-fit,minmax(380px,1fr))] gap-5"
+        class="grid grid-cols-[repeat(auto-fit,minmax(380px,1fr))] gap-5"
         in:fadeIn
         out:fadeOut
       >
@@ -328,7 +373,7 @@
       </div>
 
       <section
-        class="col-start-1 row-start-4 overflow-hidden rounded-section border border-border bg-surface"
+        class="overflow-hidden rounded-section border border-border bg-surface"
         in:fadeIn
         out:fadeOut
       >
@@ -424,22 +469,22 @@
       </section>
 
       <section
-        class="col-start-1 row-start-5 overflow-hidden rounded-section border border-border bg-surface"
+        class="overflow-hidden rounded-section border border-border bg-surface"
         in:fadeIn
         out:fadeOut
       >
         <div class="flex items-center justify-between gap-2 border-b border-border px-3.5 py-3">
           <h2 class="text-[14px] font-semibold">DDL</h2>
           <CopyButton
-            text={structure.ddl ?? ''}
+            text={currentStructure.ddl ?? ''}
             label="Copy"
             size="sm"
-            disabled={structure.ddl === null}
+            disabled={currentStructure.ddl === null}
             title="Copy DDL"
             shortcut="copy"
           />
         </div>
-        {#if structure.ddl !== null}
+        {#if currentStructure.ddl !== null}
           <div class="flex items-stretch overflow-x-auto">
             <div
               class="ddl-gutter line-numbers sticky left-0 z-10 shrink-0 bg-surface pt-2.5 pr-2.5 pb-3.5 pl-3"
@@ -452,9 +497,9 @@
           <div class="px-3.5 py-3 text-[12px] text-muted">DDL not available</div>
         {/if}
       </section>
-    {/if}
+    </div>
   </div>
-</div>
+{/if}
 
 <style>
   /*

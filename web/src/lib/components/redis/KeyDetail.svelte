@@ -311,7 +311,7 @@
         in:fadeIn
         out:fadeOut
       >
-        <p class="mono min-w-0 flex-1 break-words text-[12px] leading-relaxed">{error}</p>
+        <p class="mono min-w-0 flex-1 break-words text-[12px] leading-relaxed text-text">{error}</p>
         <Button size="sm" variant="danger" onclick={refresh}>Retry</Button>
       </div>
     {/if}
@@ -377,7 +377,7 @@
 
         {#if moreError !== null}
           <div class="m-4 rounded-card border border-bad/40 bg-bad/10 p-3 text-bad" role="alert">
-            <p class="mono break-words text-[12px] leading-relaxed">{moreError}</p>
+            <p class="mono break-words text-[12px] leading-relaxed text-text">{moreError}</p>
             <Button
               size="sm"
               variant="danger"
