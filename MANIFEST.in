@@ -1,0 +1,25 @@
+# Build inputs for the sdist. The wheel gets its package data from
+# [tool.setuptools.package-data] in pyproject.toml.
+include pyproject.toml
+include README.md
+include LICENSE
+
+# Compiled UI and SQL migrations: generated or required at runtime, so graft
+# them explicitly instead of relying on git tracking.
+graft src/db33studio/webui
+graft src/db33studio/migrations
+
+# The Svelte source (web/src, web/node_modules, web/dist), the test suite and
+# local state are never part of a distribution.
+prune web
+prune tests
+prune data
+prune .raggie
+prune dist
+prune build
+prune .pytest_cache
+
+exclude .env
+global-exclude __pycache__
+global-exclude *.py[cod]
+global-exclude .DS_Store

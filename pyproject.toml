@@ -1,0 +1,76 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "db33studio"
+dynamic = ["version"]
+description = "A local, single-user database client for PostgreSQL, MySQL, SQLite and Redis."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "hussein" }]
+keywords = [
+    "database",
+    "database-client",
+    "sqlite",
+    "postgresql",
+    "mysql",
+    "redis",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Web Environment",
+    "Framework :: FastAPI",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Database",
+    "Topic :: Database :: Front-Ends",
+]
+dependencies = [
+    "fastapi==0.163.2",
+    "uvicorn[standard]==0.54.0",
+    "python-dotenv==1.2.4",
+    "pydantic==2.14.3",
+    "structlog==26.1.0",
+    "aiosqlite==0.21.0",
+    "psycopg[binary]==3.3.4",
+    "aiomysql==0.3.2",
+    "redis==8.2.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==9.2.0",
+    "httpx==0.28.1",
+    "pytest-asyncio==1.5.0",
+    "fakeredis==2.41.0",
+]
+
+[project.scripts]
+db33studio = "db33studio.main:main"
+
+[project.urls]
+Homepage = "https://github.com/hussein/db33studio"
+Repository = "https://github.com/hussein/db33studio"
+Issues = "https://github.com/hussein/db33studio/issues"
+
+[tool.setuptools.dynamic]
+version = { attr = "db33studio.__version__" }
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["db33studio*"]
+
+[tool.setuptools.package-data]
+db33studio = ["webui/**/*", "webui/*", "migrations/*.sql"]

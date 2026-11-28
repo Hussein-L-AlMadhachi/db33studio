@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.egg-info/
+*.egg-info/
+build/
+dist/
+coverage/
+
+# Node
+web/node_modules/
+web/dist/
+web/.vite/
+
+# Built UI staged into the package (produced by scripts/build_ui.py)
+src/db33studio/webui/
+
+# Local app state (saved connections, demo database, migration bookkeeping)
+.env
+data/
+*.db
+*.db-wal
+*.db-shm
+*.migrations.json*
+
+# Scratch files and logs
+.tmp*
+.raggie
+.playwright-mcp/

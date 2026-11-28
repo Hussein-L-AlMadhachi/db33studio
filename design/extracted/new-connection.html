@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<title>New connection</title>
+<script src="74b0f27d-3e92-4eb3-8617-fd4bcbaaad42"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<style>/* cyrillic-ext */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa2JL7SUc.woff2) format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+/* cyrillic */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa0ZL7SUc.woff2) format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+/* greek-ext */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa2ZL7SUc.woff2) format('woff2');
+  unicode-range: U+1F00-1FFF;
+}
+/* greek */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1pL7SUc.woff2) format('woff2');
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+/* vietnamese */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa2pL7SUc.woff2) format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa25L7SUc.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("2de6a22d-fef6-401d-ab5b-8305b50eee46") format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* cyrillic-ext */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa2JL7SUc.woff2) format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+/* cyrillic */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa0ZL7SUc.woff2) format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+/* greek-ext */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa2ZL7SUc.woff2) format('woff2');
+  unicode-range: U+1F00-1FFF;
+}
+/* greek */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1pL7SUc.woff2) format('woff2');
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+/* vietnamese */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa2pL7SUc.woff2) format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa25L7SUc.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("2de6a22d-fef6-401d-ab5b-8305b50eee46") format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* cyrillic-ext */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa2JL7SUc.woff2) format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+/* cyrillic */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa0ZL7SUc.woff2) format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+/* greek-ext */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa2ZL7SUc.woff2) format('woff2');
+  unicode-range: U+1F00-1FFF;
+}
+/* greek */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1pL7SUc.woff2) format('woff2');
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+/* vietnamese */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa2pL7SUc.woff2) format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa25L7SUc.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("2de6a22d-fef6-401d-ab5b-8305b50eee46") format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* cyrillic-ext */
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("4d57f2af-c1d8-4c16-8f08-76aabe972a2a") format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+/* cyrillic */
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("f4d895b1-4c52-4230-ba93-a41301957d89") format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+/* greek */
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("1b52092f-5612-4131-a447-655dd39958b7") format('woff2');
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+/* vietnamese */
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("64dfa776-ac39-47e8-9ec6-5267f4000760") format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("a5e53ea9-b148-46b8-a29f-a85727fb9004") format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("e1261dd6-ec0a-4bbe-91b5-8d281350be43") format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* cyrillic-ext */
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("4d57f2af-c1d8-4c16-8f08-76aabe972a2a") format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+/* cyrillic */
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("f4d895b1-4c52-4230-ba93-a41301957d89") format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+/* greek */
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("1b52092f-5612-4131-a447-655dd39958b7") format('woff2');
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+/* vietnamese */
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("64dfa776-ac39-47e8-9ec6-5267f4000760") format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("a5e53ea9-b148-46b8-a29f-a85727fb9004") format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("e1261dd6-ec0a-4bbe-91b5-8d281350be43") format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+</style>
+<style>
+body{margin:0}
+a{color:#6AA6FF}a:hover{color:#9CC4FF}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+.lbl{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:500;color:var(--muted)}
+.inp{height:36px;box-sizing:border-box;padding:0 12px;border:1px solid var(--border);border-radius:7px;background:var(--bg);color:var(--text);font:13px 'JetBrains Mono',ui-monospace,monospace;outline:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:500 13px Inter,sans-serif;cursor:pointer}
+</style>
+</helmet>
+<div style="--bg:{{t.bg}};--surface:{{t.surface}};--raised:{{t.raised}};--border:{{t.border}};--text:{{t.text}};--muted:{{t.muted}};--accent:{{t.accent}};--accentBg:{{t.accentBg}};--ok:{{t.ok}};min-height:900px;display:flex;flex-wrap:wrap;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;font-size:13px">
+
+  <!-- Saved connections -->
+  <aside style="flex:1 1 300px;max-width:340px;box-sizing:border-box;padding:28px 20px;border-right:1px solid var(--border);background:var(--surface);display:flex;flex-direction:column;gap:16px">
+    <div style="display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px">
+      <svg width="20" height="20" sc-camel-view-box="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"></ellipse><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"></path><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"></path></svg>
+      DB Client
+    </div>
+    <div style="font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-top:12px">Saved connections</div>
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <sc-for list="{{saved}}" as="s" hint-placeholder-count="4">
+        <button style="display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);text-align:left;cursor:pointer;font:13px Inter,sans-serif">
+          <span class="mono" style="width:32px;height:32px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:500;background:var(--raised);color:var(--muted)">{{s.code}}</span>
+          <span style="flex:1;display:flex;flex-direction:column;gap:2px;min-width:0">
+            <span style="font-weight:500">{{s.name}}</span>
+            <span class="mono" style="font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{s.addr}}</span>
+          </span>
+          <span style="font-size:11.5px;color:var(--muted)">{{s.last}}</span>
+        </button>
+      </sc-for>
+    </div>
+    <div style="flex:1"></div>
+    <p style="margin:0;font-size:12px;line-height:1.5;color:var(--muted)">Runs on localhost. Connections are stored in a local config file — nothing leaves this machine.</p>
+  </aside>
+
+  <!-- New connection form -->
+  <main style="flex:999 1 560px;min-width:0;box-sizing:border-box;padding:48px 40px;display:flex;justify-content:center">
+    <div style="width:100%;max-width:640px;display:flex;flex-direction:column;gap:28px">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px">
+        <div>
+          <h1 style="margin:0 0 6px;font-size:22px;font-weight:600">New connection</h1>
+          <p style="margin:0;color:var(--muted)">Pick an engine, fill in the details, test, connect.</p>
+        </div>
+        <button class="btn" sc-camel-on-click="{{toggleTheme}}" aria-label="Toggle dark / light mode" style="width:36px;padding:0">
+          <svg width="16" height="16" sc-camel-view-box="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
+        </button>
+      </div>
+
+      <div role="radiogroup" aria-label="Engine" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px">
+        <sc-for list="{{engines}}" as="e" hint-placeholder-count="4">
+          <button role="radio" aria-checked="{{e.on}}" sc-camel-on-click="{{e.pick}}" style="display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:14px;border:1.5px solid {{e.border}};border-radius:10px;background:{{e.bg}};color:var(--text);cursor:pointer;font:13px Inter,sans-serif;text-align:left">
+            <span class="mono" style="width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:500;background:var(--raised);color:{{e.codeColor}}">{{e.code}}</span>
+            <span style="font-weight:600">{{e.name}}</span>
+            <span style="font-size:11.5px;color:var(--muted)">{{e.hint}}</span>
+          </button>
+        </sc-for>
+      </div>
+
+      <section style="display:flex;flex-direction:column;gap:16px;padding:22px;border:1px solid var(--border);border-radius:12px;background:var(--surface)">
+        <label class="lbl">Connection name<input class="inp" value="{{defaultName}}" style="font-family:Inter,sans-serif"></label>
+
+        <sc-if value="{{isNetwork}}" hint-placeholder-val="{{true}}">
+          <div style="display:flex;flex-direction:column;gap:16px">
+            <div style="display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr);gap:12px">
+              <label class="lbl">Host<input class="inp" value="localhost"></label>
+              <label class="lbl">Port<input class="inp" value="{{port}}"></label>
+            </div>
+            <sc-if value="{{isSql}}" hint-placeholder-val="{{true}}">
+              <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+                <label class="lbl">User<input class="inp" value="{{user}}"></label>
+                <label class="lbl">Password<input class="inp" type="password" value="password"></label>
+              </div>
+            </sc-if>
+            <sc-if value="{{isRedis}}" hint-placeholder-val="{{false}}">
+              <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+                <label class="lbl">Username (ACL, optional)<input class="inp" placeholder="default"></label>
+                <label class="lbl">Password (optional)<input class="inp" type="password" placeholder="none"></label>
+              </div>
+            </sc-if>
+            <label class="lbl">{{dbLabel}}<input class="inp" value="{{dbValue}}"></label>
+            <label style="display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text)"><input type="checkbox" style="width:16px;height:16px;accent-color:var(--accent)"> Use SSL / TLS</label>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{isSqlite}}" hint-placeholder-val="{{false}}">
+          <div style="display:flex;flex-direction:column;gap:16px">
+            <label class="lbl">Database file
+              <span style="display:flex;gap:8px"><input class="inp" value="~/projects/analytics/analytics.db" style="flex:1;min-width:0"><button class="btn">Browse…</button></span>
+            </label>
+            <label style="display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text)"><input type="checkbox" checked="" style="width:16px;height:16px;accent-color:var(--accent)"> Open read-only</label>
+          </div>
+        </sc-if>
+
+        <div style="display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:8px;background:var(--raised)">
+          <span style="font-size:12px;color:var(--muted)">URL</span>
+          <span class="mono" style="font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{url}}</span>
+        </div>
+      </section>
+
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <span style="display:inline-flex;align-items:center;gap:8px;color:var(--ok);font-size:12.5px"><span style="width:8px;height:8px;border-radius:50%;background:var(--ok)"></span>Connection OK · {{testMsg}}</span>
+        <span style="flex:1"></span>
+        <button class="btn">Test</button>
+        <button class="btn">Save</button>
+        <button class="btn" style="background:var(--accent);border-color:var(--accent);color:#fff">Save &amp; connect</button>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;dark&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true},&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:900}}">
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { engine: 'pg', dark: null }; }
+  renderVals() {
+    const dark = this.state.dark ?? (this.props.dark ?? true);
+    const t = dark
+      ? { bg:'#0E1014', surface:'#15181E', raised:'#1C2028', border:'#2A2F39', text:'#E7E9ED', muted:'#A0A7B4', accent:'#6AA6FF', accentBg:'rgba(106,166,255,.12)', ok:'#4CC38A' }
+      : { bg:'#F6F7F9', surface:'#FFFFFF', raised:'#F1F3F6', border:'#E1E4E9', text:'#14171C', muted:'#555D6B', accent:'#1F5FD6', accentBg:'#E8F0FE', ok:'#15803D' };
+    const E = {
+      pg: { code:'PG', name:'PostgreSQL', hint:'Server · 5432', port:'5432', user:'postgres', dbLabel:'Database', db:'shop_dev', url:'postgres://postgres@localhost:5432/shop_dev', test:'PostgreSQL 17.2 · 21 ms' },
+      my: { code:'MY', name:'MySQL', hint:'Server · 3306', port:'3306', user:'root', dbLabel:'Database', db:'legacy_crm', url:'mysql://root@localhost:3306/legacy_crm', test:'MySQL 8.4.3 · 14 ms' },
+      sl: { code:'SL', name:'SQLite', hint:'Local file', url:'sqlite:///~/projects/analytics/analytics.db', test:'SQLite 3.47 · 2 ms' },
+      rd: { code:'RD', name:'Redis', hint:'Key-value · 6379', port:'6379', dbLabel:'Logical DB index', db:'0', url:'redis://localhost:6379/0', test:'Redis 7.4 · 1 ms' }
+    };
+    const cur = E[this.state.engine];
+    const engines = ['pg','my','sl','rd'].map((k) => {
+      const on = k === this.state.engine;
+      return { ...E[k], on, border: on ? 'var(--accent)' : 'var(--border)', bg: on ? 'var(--accentBg)' : 'var(--surface)', codeColor: on ? 'var(--accent)' : 'var(--muted)', pick: () => this.setState({ engine: k }) };
+    });
+    const saved = [
+      { code:'PG', name:'shop_dev', addr:'localhost:5432/shop_dev', last:'now' },
+      { code:'SL', name:'analytics.db', addr:'~/projects/analytics', last:'2h' },
+      { code:'MY', name:'legacy_crm', addr:'localhost:3306/legacy_crm', last:'3d' },
+      { code:'RD', name:'cache', addr:'localhost:6379/0', last:'1w' }
+    ];
+    return {
+      t, saved, engines, toggleTheme: () => this.setState({ dark: !dark }),
+      isNetwork: this.state.engine !== 'sl', isSqlite: this.state.engine === 'sl',
+      isSql: this.state.engine === 'pg' || this.state.engine === 'my', isRedis: this.state.engine === 'rd',
+      defaultName: cur.db || 'analytics.db', port: cur.port, user: cur.user, dbLabel: cur.dbLabel, dbValue: cur.db, url: cur.url, testMsg: cur.test
+    };
+  }
+}
+</script>
+
+
+</body></html>
