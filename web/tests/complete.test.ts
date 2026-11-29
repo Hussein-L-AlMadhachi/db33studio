@@ -245,7 +245,8 @@ describe('suggest', () => {
   it('falls back to keywords while columns load', () => {
     const names = labels(propose('SELECT * FROM users WHERE |', { columns: () => null }));
     expect(names).not.toContain('id');
-    expect(names).toContain('WHERE');
+    expect(names).toContain('NULL');
+    expect(names).not.toContain('WHERE');
   });
 
   it('prefers keywords over types when nothing is typed', () => {
@@ -340,9 +341,102 @@ describe('aliases and table object names', () => {
     expect(suggestions.some((suggestion) => suggestion.kind === 'index')).toBe(false);
   });
 
-  it('still works when the caller does not provide names', () => {
+  it('offers nothing when the caller does not provide names', () => {
     const suggestions = propose('ALTER TABLE orders ADD CONSTRAINT |');
-    expect(suggestions.length).toBeGreaterThan(0);
-    expect(suggestions.some((suggestion) => suggestion.kind === 'constraint')).toBe(false);
+    expect(suggestions).toEqual([]);
+  });
+});
+
+describe('syntax-aware positions', () => {
+  it('reports the clause that governs the caret', () => {
+    const analysis = analyse('SELECT * FROM users WHERE id = |');
+    expect(analysis.clause).toBe('WHERE');
+    expect(analysis.statement).toBe('select');
+    expect(analyse('INSERT INTO users (|').statement).toBe('insert');
+  });
+
+  it('offers no clause keywords at the start of a select list', () => {
+    const names = labels(propose('SELECT |'));
+    expect(names[0]).toBe('*');
+    expect(names).not.toContain('WHERE');
+    expect(names).not.toContain('SELECT');
+    expect(names).not.toContain('JOIN');
+  });
+
+  it('offers only clause keywords after a table reference', () => {
+    const names = labels(propose('SELECT * FROM users |'));
+    expect(names[0]).toBe('WHERE');
+    expect(names).toContain('JOIN');
+    expect(names).not.toContain('SELECT');
+    expect(names).not.toContain('id');
+  });
+
+  it('keeps columns reachable right after an operator', () => {
+    const names = labels(propose('SELECT * FROM users WHERE id = |'));
+    expect(names.slice(0, 3)).toEqual(['id', 'email', 'created_at']);
+  });
+
+  it('offers tail keywords but no joins after a finished where clause', () => {
+    const names = labels(propose('SELECT * FROM users WHERE id = 1 |'));
+    expect(names).toContain('AND');
+    expect(names).toContain('GROUP');
+    expect(names).not.toContain('JOIN');
+  });
+
+  it('offers joins after an on condition', () => {
+    const names = labels(propose('SELECT * FROM users u JOIN orders o ON u.id = o.user_id |'));
+    expect(names).toContain('JOIN');
+    expect(names).toContain('WHERE');
+  });
+
+  it('offers only the words that follow a keyword', () => {
+    expect(labels(propose('SELECT * FROM users ORDER |'))).toEqual(['BY']);
+    expect(labels(propose('SELECT * FROM users UNION |'))).toEqual(['ALL', 'SELECT']);
+  });
+
+  it('offers values keywords after an insert target', () => {
+    const names = labels(propose('INSERT INTO users |'));
+    expect(names[0]).toBe('VALUES');
+    expect(names).not.toContain('JOIN');
+  });
+
+  it('never offers the wildcard in an insert column list', () => {
+    expect(labels(propose('INSERT INTO users (|'))).not.toContain('*');
+  });
+
+  it('offers column types after a name in create table', () => {
+    const names = labels(propose('CREATE TABLE t (id |'));
+    expect(names).toContain('TEXT');
+    expect(names).toContain('INTEGER');
+    expect(names).toContain('NOT');
+    expect(names).not.toContain('WHERE');
+  });
+
+  it('offers a type after alter column type', () => {
+    expect(labels(propose('ALTER TABLE users ALTER COLUMN id TYPE |'))).toContain('BIGINT');
+  });
+});
+
+describe('insert shapes', () => {
+  it('adds the space that separates keywords', () => {
+    const where = propose('SELECT * FROM users |').find((suggestion) => suggestion.label === 'WHERE');
+    expect(where?.insert).toBe('WHERE ');
+  });
+
+  it('inserts a function as a call with the caret inside', () => {
+    const count = propose('SELECT COU|').find((suggestion) => suggestion.kind === 'function');
+    expect(count?.insert).toBe('COUNT()');
+    expect(count?.caret).toBe(6);
+  });
+
+  it('leaves the caret after a call that takes no arguments', () => {
+    const now = propose('SELECT NO|').find((suggestion) => suggestion.kind === 'function');
+    expect(now?.insert).toBe('NOW()');
+    expect(now?.caret).toBe(5);
+  });
+
+  it('adds a space after a type', () => {
+    const text = propose('CREATE TABLE t (id |').find((suggestion) => suggestion.label === 'TEXT');
+    expect(text?.insert).toBe('TEXT ');
   });
 });

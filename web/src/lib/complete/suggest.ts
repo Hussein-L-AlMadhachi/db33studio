@@ -1,6 +1,11 @@
 /**
  * Turns an analysis plus the connection catalog into the rows of the popup.
  *
+ * The rows depend on the grammar position the analysis reports: a table name
+ * after `FROM`, a bare clause keyword after a table reference, an expression
+ * inside `WHERE`. Only keywords that can legally sit in that position are
+ * offered, unlike a plain vocabulary dump where every word fits everywhere.
+ *
  * Kept free of DOM and store access so it can be reasoned about (and tested)
  * with plain objects: the caller passes a `CompletionData` whose `columns`
  * callback reads whatever cache it likes.
@@ -10,11 +15,10 @@ import {
   isFunction,
   isKeyword,
   isType,
-  keywordsFor,
   typesFor,
   type SqlDialect,
 } from '../sql/vocabulary';
-import type { Analysis, Relation } from './analyze';
+import type { Analysis, Relation, StatementKind } from './analyze';
 
 export type SuggestionKind =
   | 'keyword'
@@ -34,6 +38,8 @@ export interface Suggestion {
   /** Text shown in the list, and inserted unless `insert` differs. */
   label: string;
   insert: string;
+  /** Offset of the caret inside `insert`; defaults to its end. */
+  caret?: number;
   /** Short hint on the right: a data type, `table`, `keyword`... */
   detail: string;
 }
@@ -122,43 +128,16 @@ const LEADING_KEYWORDS: Record<string, string[]> = {
   EXCEPT: ['ALL', 'SELECT'],
   INTERSECT: ['ALL', 'SELECT'],
   EXPLAIN: ['SELECT', 'ANALYZE'],
+  UNIQUE: ['INDEX', 'CONSTRAINT'],
+  PRIMARY: ['KEY'],
+  FOREIGN: ['TABLE', 'KEY'],
+  TEMP: ['TABLE', 'VIEW'],
+  TEMPORARY: ['TABLE', 'VIEW'],
+  MATERIALIZED: ['VIEW'],
 };
 
-/** Keywords that continue a statement, most useful first. */
-const CONTINUATION_ORDER = [
-  'WHERE',
-  'JOIN',
-  'LEFT',
-  'INNER',
-  'RIGHT',
-  'FULL',
-  'CROSS',
-  'ON',
-  'GROUP',
-  'ORDER',
-  'BY',
-  'HAVING',
-  'LIMIT',
-  'OFFSET',
-  'UNION',
-  'AND',
-  'OR',
-  'AS',
-  'SET',
-  'VALUES',
-  'RETURNING',
-  'NOT',
-  'NULL',
-  'IS',
-  'IN',
-  'LIKE',
-  'DISTINCT',
-  'ASC',
-  'DESC',
-];
-
 /** Keywords that open a statement, most useful first. */
-const STARTER_ORDER = [
+const STARTER_KEYWORDS = [
   'SELECT',
   'INSERT',
   'UPDATE',
@@ -180,7 +159,164 @@ const STARTER_ORDER = [
   'USE',
 ];
 
+/** Words that can follow a finished table reference, per statement verb. */
+const RELATION_KEYWORDS: Record<StatementKind, string[]> = {
+  select: [
+    'WHERE',
+    'JOIN',
+    'LEFT',
+    'INNER',
+    'RIGHT',
+    'FULL',
+    'CROSS',
+    'NATURAL',
+    'GROUP',
+    'ORDER',
+    'HAVING',
+    'LIMIT',
+    'OFFSET',
+    'UNION',
+    'EXCEPT',
+    'INTERSECT',
+    'RETURNING',
+    'WINDOW',
+    'FETCH',
+    'FOR',
+  ],
+  insert: ['VALUES', 'SELECT', 'DEFAULT', 'RETURNING', 'OVERRIDING', 'ON'],
+  update: ['SET', 'FROM', 'WHERE', 'RETURNING'],
+  delete: ['WHERE', 'USING', 'RETURNING', 'ORDER', 'LIMIT'],
+  create: ['AS', 'WITH', 'SELECT', 'TABLESPACE', 'USING', 'ON', 'INHERITS', 'PARTITION'],
+  alter: [
+    'ADD',
+    'ALTER',
+    'DROP',
+    'RENAME',
+    'SET',
+    'OWNER',
+    'ENABLE',
+    'DISABLE',
+    'VALIDATE',
+    'CLUSTER',
+    'INHERIT',
+    'OF',
+    'ATTACH',
+    'DETACH',
+    'NO',
+  ],
+  drop: ['CASCADE', 'RESTRICT'],
+  other: ['WHERE', 'JOIN', 'GROUP', 'ORDER', 'LIMIT'],
+};
+
+/** Keywords that start an expression in a select list. */
+const SELECT_OPERAND_KEYWORDS = [
+  'DISTINCT',
+  'ALL',
+  'CASE',
+  'CAST',
+  'EXISTS',
+  'NOT',
+  'NULL',
+  'TRUE',
+  'FALSE',
+  'CURRENT_DATE',
+  'CURRENT_TIME',
+  'CURRENT_TIMESTAMP',
+];
+
+/** Keywords that end a select list, once an expression is complete. */
+const SELECT_TAIL_KEYWORDS = ['AS', 'INTO', 'FROM'];
+
+/** Keywords that start an expression in a condition. */
+const CONDITION_OPERAND_KEYWORDS = [
+  'NOT',
+  'NULL',
+  'TRUE',
+  'FALSE',
+  'CASE',
+  'EXISTS',
+  'CURRENT_DATE',
+  'CURRENT_TIME',
+  'CURRENT_TIMESTAMP',
+];
+
+/** Operators that continue a boolean expression. */
+const CONDITION_OPERATORS = ['AND', 'OR', 'IS', 'NOT', 'IN', 'LIKE', 'ILIKE', 'BETWEEN', 'ESCAPE'];
+
+/** Join starters, valid after a `WHERE` or an `ON` condition is complete. */
+const JOIN_KEYWORDS = ['JOIN', 'LEFT', 'RIGHT', 'FULL', 'INNER', 'CROSS', 'NATURAL'];
+
+const WHERE_TAIL_KEYWORDS = [
+  'GROUP',
+  'ORDER',
+  'HAVING',
+  'LIMIT',
+  'OFFSET',
+  'UNION',
+  'EXCEPT',
+  'INTERSECT',
+  'RETURNING',
+  'WINDOW',
+  'FETCH',
+  'FOR',
+];
+
+const ON_TAIL_KEYWORDS = [...JOIN_KEYWORDS, 'WHERE', ...WHERE_TAIL_KEYWORDS];
+
+const HAVING_TAIL_KEYWORDS = [
+  'ORDER',
+  'LIMIT',
+  'OFFSET',
+  'UNION',
+  'EXCEPT',
+  'INTERSECT',
+  'FETCH',
+  'FOR',
+];
+
+const GROUP_TAIL_KEYWORDS = ['HAVING', 'ORDER', 'LIMIT', 'OFFSET', 'UNION', 'EXCEPT', 'INTERSECT'];
+
+const ORDER_KEYWORDS = ['ASC', 'DESC', 'NULLS', 'LIMIT', 'OFFSET', 'FETCH', 'FOR'];
+
+const UPDATE_TAIL_KEYWORDS = ['FROM', 'WHERE', 'RETURNING'];
+
+const VALUES_OPERAND_KEYWORDS = [
+  'NULL',
+  'DEFAULT',
+  'TRUE',
+  'FALSE',
+  'CURRENT_DATE',
+  'CURRENT_TIME',
+  'CURRENT_TIMESTAMP',
+];
+
+const VALUES_TAIL_KEYWORDS = ['RETURNING', 'ON'];
+
+/** Column constraints that can follow a type. */
+const TYPE_TAIL_KEYWORDS = [
+  'NOT',
+  'NULL',
+  'DEFAULT',
+  'PRIMARY',
+  'REFERENCES',
+  'UNIQUE',
+  'CHECK',
+  'COLLATE',
+  'GENERATED',
+  'CONSTRAINT',
+];
+
 const FUNCTION_WORDS: readonly string[] = [...FUNCTIONS].sort();
+
+/** Calls that take no arguments, so the caret belongs after the parentheses. */
+const NULLARY_FUNCTIONS: ReadonlySet<string> = new Set(['LAST_INSERT_ID', 'NOW']);
+
+const STAR: Suggestion = {
+  kind: 'keyword',
+  label: '*',
+  insert: '*',
+  detail: 'all columns',
+};
 
 type Resolution =
   | { kind: 'none' }
@@ -273,45 +409,35 @@ function resolveQualifier(
   return { kind: 'unknown' };
 }
 
-function keywordOrder(analysis: Analysis, dialect: SqlDialect): string[] {
-  const words = keywordsFor(dialect);
-  const after = analysis.after === null ? undefined : LEADING_KEYWORDS[analysis.after];
-  const priority = after ?? (analysis.atStart ? STARTER_ORDER : CONTINUATION_ORDER);
-  const rank = new Map(priority.map((word, index) => [word, index]));
-
-  return [...words].sort((left, right) => {
-    const leftRank = rank.get(left);
-    const rightRank = rank.get(right);
-    if (leftRank !== undefined && rightRank !== undefined) return leftRank - rightRank;
-    if (leftRank !== undefined) return -1;
-    if (rightRank !== undefined) return 1;
-    return left.localeCompare(right);
-  });
-}
-
-function keywordSuggestions(analysis: Analysis, dialect: SqlDialect): Suggestion[] {
-  return keywordOrder(analysis, dialect).map((word) => ({
+/** Keyword rows. A trailing space saves the keystroke that separates words. */
+function keywordSuggestions(words: string[]): Suggestion[] {
+  return words.map((word) => ({
     kind: 'keyword',
     label: word,
-    insert: word,
+    insert: `${word} `,
     detail: 'keyword',
   }));
 }
 
+/** Function rows, inserted as a call with the caret between the parentheses. */
 function functionSuggestions(): Suggestion[] {
-  return FUNCTION_WORDS.map((word) => ({
-    kind: 'function',
-    label: word,
-    insert: word,
-    detail: 'function',
-  }));
+  return FUNCTION_WORDS.map((word) => {
+    const call = `${word}()`;
+    return {
+      kind: 'function' as const,
+      label: word,
+      insert: call,
+      caret: NULLARY_FUNCTIONS.has(word) ? call.length : word.length + 1,
+      detail: 'function',
+    };
+  });
 }
 
 function typeSuggestions(dialect: SqlDialect): Suggestion[] {
   return typesFor(dialect).map((word) => ({
     kind: 'type',
     label: word,
-    insert: word,
+    insert: `${word} `,
     detail: 'type',
   }));
 }
@@ -423,6 +549,15 @@ function columnSuggestions(
   return suggestions;
 }
 
+/** Positions whose rows include columns, so their tables are worth loading. */
+const COLUMN_CONTEXTS: ReadonlySet<Analysis['context']> = new Set([
+  'select',
+  'condition',
+  'group',
+  'order',
+  'set',
+]);
+
 /** Relations whose columns the popup would show, for the caller to prefetch. */
 export function columnSources(analysis: Analysis, data: CompletionData): CompletionTable[] {
   if (!analysis.enabled) return [];
@@ -435,8 +570,8 @@ export function columnSources(analysis: Analysis, data: CompletionData): Complet
   );
   if (resolution.kind === 'columns') return [resolution.table];
   if (resolution.kind !== 'none') return [];
+  if (!COLUMN_CONTEXTS.has(analysis.context)) return [];
 
-  if (analysis.target !== 'column' && analysis.target !== 'any') return [];
   return analysis.relations.map((relation) => tableFromRelation(relation, data));
 }
 
@@ -577,13 +712,58 @@ function dedupe(suggestions: Suggestion[]): Suggestion[] {
   });
 }
 
+/** Keywords that can legally continue a finished condition, judged by its clause. */
+function conditionTail(clause: string | null): string[] {
+  const rest =
+    clause === 'ON' || clause === 'USING'
+      ? ON_TAIL_KEYWORDS
+      : clause === 'HAVING'
+        ? HAVING_TAIL_KEYWORDS
+        : WHERE_TAIL_KEYWORDS;
+  return [...CONDITION_OPERATORS, ...rest];
+}
+
+/** The only keywords the current grammar position accepts. */
+function keywordsAt(analysis: Analysis): string[] {
+  switch (analysis.context) {
+    case 'statement':
+      return STARTER_KEYWORDS;
+    case 'keyword': {
+      // `CREATE UNIQUE |` is governed by UNIQUE, `UNION ALL |` by UNION.
+      const nearest = analysis.after === null ? undefined : LEADING_KEYWORDS[analysis.after];
+      if (nearest !== undefined) return nearest;
+      return analysis.clause === null ? [] : (LEADING_KEYWORDS[analysis.clause] ?? []);
+    }
+    case 'select':
+      return analysis.expectsOperand ? SELECT_OPERAND_KEYWORDS : SELECT_TAIL_KEYWORDS;
+    case 'condition':
+      return analysis.expectsOperand
+        ? CONDITION_OPERAND_KEYWORDS
+        : conditionTail(analysis.clause);
+    case 'order':
+      return analysis.expectsOperand ? [] : ORDER_KEYWORDS;
+    case 'group':
+      return analysis.expectsOperand ? [] : GROUP_TAIL_KEYWORDS;
+    case 'set':
+      return analysis.expectsOperand ? [] : UPDATE_TAIL_KEYWORDS;
+    case 'values':
+      return analysis.expectsOperand ? VALUES_OPERAND_KEYWORDS : VALUES_TAIL_KEYWORDS;
+    case 'type':
+      return TYPE_TAIL_KEYWORDS;
+    case 'relation':
+      return RELATION_KEYWORDS[analysis.statement];
+    default:
+      return [];
+  }
+}
+
 /** The rows the popup shows for `analysis`, already ranked and capped. */
 export function suggest(
   analysis: Analysis,
   data: CompletionData,
   dialect: SqlDialect,
 ): Suggestion[] {
-  if (!analysis.enabled || analysis.target === 'none') return [];
+  if (!analysis.enabled || analysis.target === 'none' || analysis.context === 'none') return [];
 
   const resolution = resolveQualifier(
     analysis.qualifier,
@@ -609,44 +789,79 @@ export function suggest(
     return dedupe(rank(suggestions, analysis.prefix)).slice(0, MAX_SUGGESTIONS);
   }
 
-  const tables = tableSuggestions(null, data, dialect);
+  const keywords = keywordSuggestions(keywordsAt(analysis));
   const sources = scopeSources(analysis, data);
-  const manyTables = sources.length > 1;
-
-  // `CREATE INDEX idx_` and `ADD CONSTRAINT fk_` expect an object name, so
-  // those names are only offered where the keyword calls for one. Adding them
-  // to every list would push real suggestions past the length cap.
-  const gate = analysis.after === null ? undefined : OBJECT_KEYWORDS[analysis.after];
-  let promoted: Suggestion[] = [];
-  if (gate !== undefined) {
-    const objects = objectSuggestions(analysis, data, dialect);
-    promoted = uniqueByLabel(gate.flatMap((kind) => objects[kind]));
-  }
+  // Only the positions that list columns pay for reading them.
+  const columns = (): Suggestion[] =>
+    columnSuggestions(sources, data, dialect, sources.length > 1);
+  const aliases = aliasSuggestions(analysis, dialect);
+  // `*` only belongs in a select list, never in an insert column list.
+  const star =
+    analysis.clause === 'SELECT' || analysis.clause === 'RETURNING' ? [STAR] : [];
 
   let suggestions: Suggestion[];
-  if (analysis.target === 'table') {
-    suggestions = tables;
-  } else if (analysis.target === 'keyword') {
-    suggestions = [...keywordSuggestions(analysis, dialect), ...tables];
-  } else {
-    const columns = columnSuggestions(sources, data, dialect, manyTables);
-    const aliases = aliasSuggestions(analysis, dialect);
-    const keywords = keywordSuggestions(analysis, dialect);
 
-    if (analysis.target === 'column') {
-      suggestions = [...columns, ...aliases, ...keywords, ...functionSuggestions()];
-    } else if (analysis.atStart) {
-      suggestions = [...keywords, ...functionSuggestions(), ...columns];
-    } else {
-      suggestions = [
-        ...promoted,
-        ...keywords,
-        ...functionSuggestions(),
-        ...columns,
-        ...aliases,
-        ...typeSuggestions(dialect),
-      ];
+  switch (analysis.context) {
+    case 'statement':
+      suggestions = keywords;
+      break;
+
+    case 'table':
+      suggestions = tableSuggestions(null, data, dialect);
+      break;
+
+    case 'relation':
+    case 'keyword':
+      suggestions = keywords;
+      break;
+
+    case 'select':
+      suggestions = analysis.expectsOperand
+        ? [...columns(), ...star, ...functionSuggestions(), ...aliases, ...keywords]
+        : keywords;
+      break;
+
+    case 'condition':
+      suggestions = analysis.expectsOperand
+        ? [...columns(), ...aliases, ...functionSuggestions(), ...keywords]
+        : keywords;
+      break;
+
+    case 'group':
+    case 'order':
+      suggestions = analysis.expectsOperand
+        ? [...columns(), ...aliases, ...functionSuggestions()]
+        : keywords;
+      break;
+
+    case 'set':
+      suggestions = analysis.expectsOperand ? [...columns(), ...aliases] : keywords;
+      break;
+
+    case 'values':
+      // A values row holds literals and calls, never a column of another table.
+      suggestions = analysis.expectsOperand
+        ? [...functionSuggestions(), ...keywords]
+        : keywords;
+      break;
+
+    case 'type':
+      suggestions = [...typeSuggestions(dialect), ...keywords];
+      break;
+
+    case 'object': {
+      const gate = analysis.after === null ? undefined : OBJECT_KEYWORDS[analysis.after];
+      if (gate === undefined) {
+        suggestions = [];
+        break;
+      }
+      const objects = objectSuggestions(analysis, data, dialect);
+      suggestions = uniqueByLabel(gate.flatMap((kind) => objects[kind]));
+      break;
     }
+
+    default:
+      suggestions = [];
   }
 
   return dedupe(rank(suggestions, analysis.prefix)).slice(0, MAX_SUGGESTIONS);

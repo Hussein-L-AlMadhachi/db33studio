@@ -17,6 +17,37 @@
 
 export type CompletionTarget = 'table' | 'column' | 'keyword' | 'any' | 'none';
 
+/** The verb that opens the statement under the caret. */
+export type StatementKind =
+  | 'select'
+  | 'insert'
+  | 'update'
+  | 'delete'
+  | 'create'
+  | 'alter'
+  | 'drop'
+  | 'other';
+
+/**
+ * Where the caret sits inside the statement. Unlike `CompletionTarget` this is
+ * a real grammar position: `relation` knows a table reference just ended, so
+ * only clause keywords can follow, while `select` knows an expression is open.
+ */
+export type CompletionContext =
+  | 'statement'
+  | 'select'
+  | 'table'
+  | 'relation'
+  | 'condition'
+  | 'group'
+  | 'order'
+  | 'set'
+  | 'values'
+  | 'keyword'
+  | 'object'
+  | 'type'
+  | 'none';
+
 export interface Token {
   /** Text exactly as written. */
   value: string;
@@ -51,6 +82,14 @@ export interface Analysis {
   atStart: boolean;
   /** The keyword right before the word being typed, e.g. `CREATE` or `GROUP`. */
   after: string | null;
+  /** Grammar position of the caret, which decides the allowed keywords. */
+  context: CompletionContext;
+  /** Clause keyword that governs the position, e.g. `WHERE`, `ON` or `ORDER`. */
+  clause: string | null;
+  /** True when the next token has to start an operand: a name, literal or call. */
+  expectsOperand: boolean;
+  /** The verb that opens the statement under the caret. */
+  statement: StatementKind;
 }
 
 /** A literal, comment or quoted identifier, with its opening and closing index. */
@@ -69,7 +108,8 @@ export interface MaskedCode {
 }
 
 const IDENTIFIER_CHAR = /[A-Za-z0-9_$]/;
-const TOKEN_RE = /[A-Za-z_$][A-Za-z0-9_$]*|\d+(?:\.\d+)?|[(),.;]/g;
+const TOKEN_RE =
+  /[A-Za-z_$][A-Za-z0-9_$]*|\d+(?:\.\d+)?|<=|>=|<>|!=|\|\||[(),.;=<>+\-*/%]/g;
 
 /** Keyword after which a table name is expected. */
 const TABLE_STARTERS: ReadonlySet<string> = new Set([
@@ -180,10 +220,165 @@ const CLAUSE_TARGETS: Record<string, CompletionTarget> = {
   AS: 'none',
   LIMIT: 'none',
   OFFSET: 'none',
+  FETCH: 'none',
   WITH: 'none',
-  EXISTS: 'none',
   PRAGMA: 'none',
 };
+
+/** Clause keyword that opens a position, and the context it opens. */
+const CLAUSE_CONTEXT: Record<string, CompletionContext> = {
+  SELECT: 'select',
+  RETURNING: 'select',
+  FROM: 'table',
+  JOIN: 'table',
+  INTO: 'table',
+  UPDATE: 'table',
+  TRUNCATE: 'table',
+  REFERENCES: 'table',
+  TABLE: 'table',
+  WHERE: 'condition',
+  ON: 'condition',
+  USING: 'condition',
+  HAVING: 'condition',
+  SET: 'set',
+  VALUES: 'values',
+  GROUP: 'group',
+  ORDER: 'order',
+  CREATE: 'keyword',
+  ALTER: 'keyword',
+  DROP: 'keyword',
+  INSERT: 'keyword',
+  DELETE: 'keyword',
+  LEFT: 'keyword',
+  RIGHT: 'keyword',
+  FULL: 'keyword',
+  INNER: 'keyword',
+  OUTER: 'keyword',
+  CROSS: 'keyword',
+  NATURAL: 'keyword',
+  UNION: 'keyword',
+  EXCEPT: 'keyword',
+  INTERSECT: 'keyword',
+  EXPLAIN: 'keyword',
+  CONSTRAINT: 'object',
+  INDEX: 'object',
+  AS: 'none',
+  LIMIT: 'none',
+  OFFSET: 'none',
+  FETCH: 'none',
+  WITH: 'none',
+  PRAGMA: 'none',
+};
+
+/** Words that live inside an expression and never change the enclosing clause. */
+const EXPRESSION_WORDS: ReadonlySet<string> = new Set([
+  'AND',
+  'OR',
+  'NOT',
+  'IS',
+  'IN',
+  'LIKE',
+  'ILIKE',
+  'BETWEEN',
+  'ESCAPE',
+  'EXISTS',
+  'CASE',
+  'WHEN',
+  'THEN',
+  'ELSE',
+  'END',
+  'ANY',
+  'SOME',
+  'ALL',
+  'NULL',
+  'TRUE',
+  'FALSE',
+  'BY',
+  'DISTINCT',
+  'ASC',
+  'DESC',
+  'NULLS',
+  'FIRST',
+  'LAST',
+  'OVER',
+  'PARTITION',
+  'CURRENT_DATE',
+  'CURRENT_TIME',
+  'CURRENT_TIMESTAMP',
+]);
+
+const STATEMENT_VERBS: Record<string, StatementKind> = {
+  SELECT: 'select',
+  INSERT: 'insert',
+  UPDATE: 'update',
+  DELETE: 'delete',
+  CREATE: 'create',
+  ALTER: 'alter',
+  DROP: 'drop',
+};
+
+/** Keywords after which the next token starts an operand. */
+const OPEN_KEYWORDS: ReadonlySet<string> = new Set([
+  'SELECT',
+  'RETURNING',
+  'WHERE',
+  'ON',
+  'HAVING',
+  'AND',
+  'OR',
+  'NOT',
+  'IS',
+  'IN',
+  'LIKE',
+  'ILIKE',
+  'BETWEEN',
+  'CASE',
+  'WHEN',
+  'THEN',
+  'ELSE',
+  'SET',
+  'VALUES',
+  'BY',
+  'USING',
+  'EXISTS',
+  'ANY',
+  'SOME',
+  'ALL',
+  'DISTINCT',
+  'JOIN',
+  'FROM',
+  'INTO',
+  'UPDATE',
+  'TABLE',
+  'TRUNCATE',
+  'REFERENCES',
+  'CREATE',
+  'ALTER',
+  'DROP',
+  'INSERT',
+  'DELETE',
+  'LEFT',
+  'RIGHT',
+  'INNER',
+  'OUTER',
+  'FULL',
+  'CROSS',
+  'NATURAL',
+  'UNION',
+  'EXCEPT',
+  'INTERSECT',
+  'EXPLAIN',
+  'AS',
+  'TYPE',
+  'COLUMN',
+  'CONSTRAINT',
+  'INDEX',
+  'LIMIT',
+  'OFFSET',
+  'WITH',
+  'PRAGMA',
+  'PRIMARY',
+]);
 
 /** Replaces comments, literals and quoted identifiers with spaces. */
 export function maskNonCode(text: string): MaskedCode {
@@ -471,6 +666,157 @@ function targetOf(tokens: Token[]): CompletionTarget {
   return 'any';
 }
 
+/** The verb that opens the statement the tokens belong to. */
+function statementKind(tokens: Token[]): StatementKind {
+  let depth = 0;
+  for (const token of tokens) {
+    if (token.kind === 'punct') {
+      if (token.value === '(') depth += 1;
+      else if (token.value === ')') depth = Math.max(depth - 1, 0);
+      continue;
+    }
+    // CTEs and EXPLAIN put their own words in front of the real verb, and the
+    // verb of a subquery does not speak for the statement.
+    if (depth > 0 || token.kind !== 'word') continue;
+    const kind = STATEMENT_VERBS[token.upper];
+    if (kind !== undefined) return kind;
+  }
+  return 'other';
+}
+
+/** True when the token after the caret has to begin a fresh operand. */
+function expectsOperandOf(tokens: Token[]): boolean {
+  const last = tokens[tokens.length - 1];
+  if (last === undefined) return true;
+  if (last.kind === 'number') return false;
+  if (last.kind === 'word') return OPEN_KEYWORDS.has(last.upper);
+  if (last.value === ')' || last.value === ';') return false;
+
+  if (last.value === '*') {
+    // `SELECT * |` ends the select list, `price * |` starts an operand.
+    const previous = tokens[tokens.length - 2];
+    const wildcard =
+      previous === undefined ||
+      (previous.kind === 'punct' && (previous.value === ',' || previous.value === '(')) ||
+      (previous.kind === 'word' &&
+        (previous.upper === 'SELECT' ||
+          previous.upper === 'DISTINCT' ||
+          previous.upper === 'ALL'));
+    return !wildcard;
+  }
+
+  // Every other operator, `,` and `(` opens an operand.
+  return true;
+}
+
+function refineContext(base: CompletionContext, words: number): CompletionContext {
+  // A table name that has already been read is no longer a table position.
+  if (base === 'table') return words === 0 ? 'table' : 'relation';
+  return base;
+}
+
+interface Position {
+  context: CompletionContext;
+  clause: string | null;
+}
+
+/** What sits inside an open parenthesis, judged by the word in front of it. */
+function parenPosition(
+  previous: Token | undefined,
+  kind: StatementKind,
+  words: number,
+): Position {
+  if (previous === undefined) return { context: 'statement', clause: null };
+
+  if (previous.kind === 'word') {
+    const upper = previous.upper;
+    // `FROM (`, `JOIN (` and `EXISTS (` open a nested statement.
+    if (TABLE_STARTERS.has(upper) || upper === 'EXISTS') {
+      return { context: 'statement', clause: null };
+    }
+    const base = CLAUSE_CONTEXT[upper];
+    if (base !== undefined) {
+      const context = base === 'table' ? 'select' : base;
+      return { context, clause: upper };
+    }
+  }
+
+  // `CREATE TABLE t (id |` and `ADD COLUMN x |` want a type next.
+  if (kind === 'create' || kind === 'alter') {
+    return { context: words > 0 ? 'type' : 'none', clause: 'TABLE' };
+  }
+
+  return { context: 'select', clause: null };
+}
+
+/**
+ * Walks back to the clause that governs the caret.
+ *
+ * Words that only live inside an expression (`AND`, `BY`, `NULL`...) are
+ * skipped, so `WHERE a = 1 AND |` still knows it is a `WHERE`. A clause keyword
+ * followed by a name (`FROM users`) reports `relation`, not `table`.
+ */
+function positionOf(tokens: Token[], kind: StatementKind): Position {
+  let depth = 0;
+  let words = 0;
+
+  for (let index = tokens.length - 1; index >= 0; index -= 1) {
+    const token = tokens[index];
+    if (token === undefined) break;
+
+    if (token.kind === 'punct') {
+      if (token.value === ')') {
+        depth += 1;
+        continue;
+      }
+      if (token.value === '(') {
+        if (depth > 0) {
+          depth -= 1;
+          continue;
+        }
+        return parenPosition(tokens[index - 1], kind, words);
+      }
+      continue;
+    }
+
+    // Anything inside a closed parenthesis says nothing about the position.
+    if (depth > 0) continue;
+
+    if (token.kind === 'number') {
+      words += 1;
+      continue;
+    }
+
+    if (EXPRESSION_WORDS.has(token.upper)) {
+      words += 1;
+      continue;
+    }
+
+    if (token.upper === 'COLUMN' || token.upper === 'TYPE') {
+      const context: CompletionContext =
+        token.upper === 'TYPE' || words > 0 ? 'type' : 'none';
+      return { context, clause: token.upper };
+    }
+
+    // `x AS |` names an alias, but `FROM users AS u |` is still `relation`.
+    if (token.upper === 'AS') {
+      if (words === 0) return { context: 'none', clause: 'AS' };
+      words += 1;
+      continue;
+    }
+
+    const base = CLAUSE_CONTEXT[token.upper];
+    if (base === undefined) {
+      words += 1;
+      continue;
+    }
+
+    return { context: refineContext(base, words), clause: token.upper };
+  }
+
+  return { context: 'statement', clause: null };
+}
+
 export function analyze(text: string, caret: number): Analysis {
   const index = Math.max(0, Math.min(caret, text.length));
   const { code: masked, regions } = maskNonCode(text);
@@ -487,6 +833,10 @@ export function analyze(text: string, caret: number): Analysis {
       relations: [],
       atStart: false,
       after: null,
+      context: 'none',
+      clause: null,
+      expectsOperand: false,
+      statement: 'other',
     };
   }
 
@@ -496,6 +846,8 @@ export function analyze(text: string, caret: number): Analysis {
   // `FROM analytics.` must still look like a table position.
   const before = tokens.filter((token) => token.start + bounds.start < word.qualifierStart);
   const last = before[before.length - 1];
+  const kind = statementKind(tokens);
+  const position = positionOf(before, kind);
 
   return {
     enabled: true,
@@ -507,6 +859,10 @@ export function analyze(text: string, caret: number): Analysis {
     relations: parseRelations(tokens),
     atStart: before.length === 0,
     after: last !== undefined && last.kind === 'word' ? last.upper : null,
+    context: position.context,
+    clause: position.clause,
+    expectsOperand: expectsOperandOf(before),
+    statement: kind,
   };
 }
 

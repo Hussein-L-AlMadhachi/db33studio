@@ -186,8 +186,23 @@
 
     const start = analysis.replaceStart;
     const end = analysis.replaceEnd;
-    const next = `${node.value.slice(0, start)}${item.insert}${node.value.slice(end)}`;
-    const caretAfter = start + item.insert.length;
+    const rest = node.value.slice(end);
+    let insert = item.insert;
+    let caretOffset = item.caret ?? insert.length;
+
+    // The trailing space is only there to separate words; never double it.
+    if (insert.endsWith(' ') && /^\s/.test(rest)) {
+      insert = insert.slice(0, -1);
+      caretOffset = Math.min(caretOffset, insert.length);
+    }
+    // A call that already has its parenthesis must not get a second one.
+    if (insert.endsWith('()') && rest.startsWith('(')) {
+      insert = insert.slice(0, -2);
+      caretOffset = insert.length;
+    }
+
+    const next = `${node.value.slice(0, start)}${insert}${rest}`;
+    const caretAfter = start + caretOffset;
 
     node.value = next;
     node.selectionStart = caretAfter;
@@ -195,8 +210,9 @@
 
     caret = caretAfter;
     selected = 0;
-    // Accepting a schema leaves the caret after a dot: keep the list going.
-    suggesting = item.insert.endsWith('.');
+    // Accepting a schema leaves the caret after a dot, and a function call
+    // leaves it between the parentheses: keep the list going in both cases.
+    suggesting = insert.endsWith('.') || caretOffset < insert.length;
     commit(next);
   }
 
@@ -259,9 +275,11 @@
       }
       if (event.key === 'Tab' && !event.shiftKey && !modified && !event.altKey) {
         // Tabbing a fresh line must still indent, and there the list only holds
-        // keywords: a name can be accepted, a keyword has to be typed.
+        // keywords: a name or a symbol can be accepted, a bare word has to be
+        // typed. Keyword rows are the ones that come with their trailing space.
         const item = items[activeIndex];
-        if (analysis.prefix !== '' || (item !== undefined && item.kind !== 'keyword')) {
+        const word = item === undefined || (item.kind === 'keyword' && item.insert.endsWith(' '));
+        if (analysis.prefix !== '' || !word) {
           event.preventDefault();
           apply(activeIndex);
           return;
