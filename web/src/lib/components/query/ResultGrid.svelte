@@ -25,17 +25,6 @@
   const hasColumns = $derived(columns.length > 0);
   const rowCount = $derived(statement?.row_count ?? 0);
 
-  // SQLite reports no type information for query columns, so fall back to the
-  // first non-null value to decide whether a column is numeric.
-  const gridColumns = $derived(
-    columns.map((column) => {
-      const ambiguous = !column.data_type || column.data_type.toLowerCase() === 'text';
-      if (!ambiguous) return column;
-      const sample = rows.find((row) => typeof row[column.name] === 'number')?.[column.name];
-      return typeof sample === 'number' ? { ...column, is_numeric: true } : column;
-    }),
-  );
-
   function commandLabel(item: StatementResult): string {
     const command = item.command?.trim();
     if (command) return command.toUpperCase();
@@ -129,7 +118,7 @@
     {:else if hasColumns}
       <div class="absolute inset-0" in:fadeIn out:fadeOut>
         <DataGrid
-          columns={gridColumns}
+          {columns}
           {rows}
           selectedIndex={null}
           showRowNumbers

@@ -19,7 +19,7 @@ src/db33studio/webui/
 
 # Local app state (saved connections, demo database, migration bookkeeping)
 .env
-data/
+./data/
 *.db
 *.db-wal
 *.db-shm
